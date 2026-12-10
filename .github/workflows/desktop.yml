@@ -70,19 +70,25 @@ jobs:
             security list-keychains -d user -s "$KEYCHAIN_PATH" "$HOME/Library/Keychains/login.keychain-db"
             rm "$CERTIFICATE_PATH"
           fi
-      - name: 构建轻量级 Solis Studio.app 与 DMG（< 15 MB）
+      - name: 构建轻量级 Solis Studio.app（< 15 MB）
         run: |
           if [ -z "$APPLE_SIGNING_IDENTITY" ]; then
             unset APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
           fi
-          npm run desktop:build -- --target aarch64-apple-darwin
-      - name: 整理下载产物、校验值与体积极检
+          npm run desktop:build -- --target aarch64-apple-darwin --bundles app
+      - name: 打包 DMG、ZIP 与校验值
         run: |
           mkdir -p dist/desktop
           VERSION="$(node -p 'require("./src-tauri/tauri.conf.json").version')"
-          cp src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg "dist/desktop/Solis-Studio_${VERSION}_macos-arm64.dmg"
+          APP_SRC="src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Solis Studio.app"
+          STAGE="$(mktemp -d)"
+          cp -R "$APP_SRC" "$STAGE/Solis Studio.app"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname "Solis Studio" -srcfolder "$STAGE" -ov -format UDZO \
+            "dist/desktop/Solis-Studio_${VERSION}_macos-arm64.dmg"
+          rm -rf "$STAGE"
           ditto -c -k --sequesterRsrc --keepParent \
-            "src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Solis Studio.app" \
+            "$APP_SRC" \
             "dist/desktop/Solis-Studio_${VERSION}_macos-arm64.app.zip"
           cd dist/desktop
           shasum -a 256 *.dmg *.zip > SHA256SUMS.txt
