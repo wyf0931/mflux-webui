@@ -1,8 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "startup",
-  "description": "仅本地启动页面可以读取状态、重试和打开日志目录。",
+  "description": "允许本地桌面 SPA 管理引擎、窗口拖动、最大化/全屏与自动更新。",
   "windows": ["main"],
   "local": true,
-  "permissions": ["core:default", "allow-desktop-controls"]
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-is-fullscreen",
+    "core:window:allow-set-fullscreen",
+    "updater:default",
+    "allow-desktop-controls"
+  ]
 }

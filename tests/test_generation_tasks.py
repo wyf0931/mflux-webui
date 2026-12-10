@@ -4,13 +4,13 @@ from pathlib import Path
 from typing import ClassVar
 from unittest.mock import patch
 
-import mflux_webui.db as db_module
-from mflux_webui.generation_tasks import (
+import solis_studio.db as db_module
+from solis_studio.generation_tasks import (
     GenerationTaskManager,
     ModelCache,
     QueueFullError,
 )
-from mflux_webui.mflux_service import GenerationResult, MfluxService
+from solis_studio.mflux_service import GenerationResult, MfluxService
 
 
 class FakeService:

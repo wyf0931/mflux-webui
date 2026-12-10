@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+/*
+ * Solis Studio Design System
+ * Photography-first warm-cream & charcoal palette anchored by Solis Red (#e60023).
+ * Quiet chrome, rounded pill controls, 16px-radius cards, zero decorative clutter.
+ */
+
+:root,
+.light {
+  color-scheme: light;
+  --bg-canvas: #ffffff;
+  --bg-surface: #fbfbf9;
+  --bg-elevated: #f6f6f3;
+  --bg-hover: rgba(38, 38, 34, 0.05);
+  --bg-active: #e5e5e0;
+  --border-subtle: #e5e5e0;
+  --border-strong: #dadad3;
+  --text-primary: #000000;
+  --text-secondary: #33332e;
+  --text-muted: #62625b;
+  --accent: #e60023;
+  --accent-hover: #cc001f;
+  --accent-soft: rgba(230, 0, 35, 0.09);
+  --success: #103c25;
+  --success-bg: #c7f0da;
+  --warning: #9a5b13;
+  --warning-bg: #fef3c7;
+  --danger: #cc001f;
+  --danger-bg: rgba(204, 0, 31, 0.1);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg-canvas: #141412;
+  --bg-surface: #1b1b18;
+  --bg-elevated: #262622;
+  --bg-hover: rgba(251, 251, 249, 0.06);
+  --bg-active: rgba(251, 251, 249, 0.12);
+  --border-subtle: rgba(251, 251, 249, 0.085);
+  --border-strong: rgba(251, 251, 249, 0.16);
+  --text-primary: #fbfbf9;
+  --text-secondary: #c8c8c1;
+  --text-muted: #91918c;
+  --accent: #e60023;
+  --accent-hover: #ff1f40;
+  --accent-soft: rgba(230, 0, 35, 0.18);
+  --success: #8ee3b3;
+  --success-bg: rgba(16, 60, 37, 0.45);
+  --warning: #fbbf24;
+  --warning-bg: rgba(180, 83, 9, 0.25);
+  --danger: #ff6b7a;
+  --danger-bg: rgba(230, 0, 35, 0.18);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+
+  #root {
+    zoom: 1.08;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-color: var(--border-subtle);
+  }
+}
+
+@keyframes solis-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.solis-progress-indeterminate {
+  width: 35%;
+  animation: solis-indeterminate 1.3s ease-in-out infinite;
+}
+
+.studio-canvas-bg {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+[data-tauri-drag-region] {
+  user-select: none;
+}

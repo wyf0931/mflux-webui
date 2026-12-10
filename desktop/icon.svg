@@ -1,4 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect x="32" y="32" width="448" height="448" rx="104" fill="#ff385c"/>
-  <path d="M126 340V185h48v20c14-18 31-26 51-26 23 0 39 10 48 29 16-19 35-29 58-29 39 0 60 25 60 72v89h-49v-83c0-25-9-37-26-37-19 0-29 14-29 42v78h-49v-83c0-25-9-37-26-37-18 0-27 14-27 42v78Z" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="solis-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#262622"/>
+      <stop offset="100%" stop-color="#141412"/>
+    </linearGradient>
+    <radialGradient id="solis-glow" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#ff2e4c" stop-opacity="0.32"/>
+      <stop offset="70%" stop-color="#e60023" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#e60023" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="solis-core" x1="25%" y1="20%" x2="80%" y2="85%">
+      <stop offset="0%" stop-color="#ff2a48"/>
+      <stop offset="100%" stop-color="#cc001f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- macOS squircle background -->
+  <rect x="48" y="48" width="928" height="928" rx="220" fill="url(#solis-bg)"/>
+  <rect x="48" y="48" width="928" height="928" rx="220" fill="url(#solis-glow)"/>
+  <rect x="52" y="52" width="920" height="920" rx="216" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="4"/>
+
+  <!-- Precision optical rays (8 symmetric solar blades) -->
+  <g stroke="#fbfbf9" stroke-linecap="round" stroke-width="34" stroke-opacity="0.92">
+    <line x1="512" y1="184" x2="512" y2="276"/>
+    <line x1="512" y1="748" x2="512" y2="840"/>
+    <line x1="184" y1="512" x2="276" y2="512"/>
+    <line x1="748" y1="512" x2="840" y2="512"/>
+    <line x1="280" y1="280" x2="345" y2="345"/>
+    <line x1="679" y1="679" x2="744" y2="744"/>
+    <line x1="744" y1="280" x2="679" y2="345"/>
+    <line x1="345" y1="679" x2="280" y2="744"/>
+  </g>
+
+  <!-- Outer optical aperture ring -->
+  <circle cx="512" cy="512" r="218" fill="none" stroke="#fbfbf9" stroke-opacity="0.16" stroke-width="10"/>
+
+  <!-- Solis Red luminous core -->
+  <circle cx="512" cy="512" r="154" fill="url(#solis-core)"/>
+  <!-- Subtle specular catchlight -->
+  <circle cx="468" cy="462" r="34" fill="#ffffff" fill-opacity="0.22"/>
 </svg>

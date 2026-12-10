@@ -22,8 +22,16 @@ src-tauri/gen/
 
 # Data files
 data/*.json
+data/*.json.migrated
+data/*.db
+data/*.db-*
 data/images/*.png
+data/thumbnails/
+data/uploads/
 !data/images/.gitkeep
+
+# TypeScript build cache
+*.tsbuildinfo
 
 # macOS
 .DS_Store

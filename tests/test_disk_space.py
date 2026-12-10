@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from mflux_webui.disk_space import (
+from solis_studio.disk_space import (
     GENERATION_MIN_FREE_BYTES,
     GIB,
     InsufficientSpaceError,
@@ -16,11 +16,11 @@ from mflux_webui.disk_space import (
 
 class DiskSpaceTest(unittest.TestCase):
     def test_generation_allows_enough_space(self):
-        with patch("mflux_webui.disk_space.free_bytes", return_value=10 * GIB):
+        with patch("solis_studio.disk_space.free_bytes", return_value=10 * GIB):
             self.assertEqual(check_generation_space("/tmp"), 10 * GIB)
 
     def test_generation_rejects_low_space(self):
-        with patch("mflux_webui.disk_space.free_bytes", return_value=GIB // 2), \
+        with patch("solis_studio.disk_space.free_bytes", return_value=GIB // 2), \
                 self.assertRaises(InsufficientSpaceError) as context:
             check_generation_space("/tmp")
         message = str(context.exception)
@@ -31,14 +31,14 @@ class DiskSpaceTest(unittest.TestCase):
 
     def test_download_requires_model_size_plus_margin(self):
         required = 10 * GIB
-        with patch("mflux_webui.disk_space.free_bytes", return_value=11 * GIB), \
+        with patch("solis_studio.disk_space.free_bytes", return_value=11 * GIB), \
                 self.assertRaises(InsufficientSpaceError) as context:
             check_download_space("/tmp", required)
         self.assertEqual(context.exception.required_bytes, required + 2 * GIB)
         self.assertIn("下载模型", str(context.exception))
 
     def test_download_allows_space_above_budget(self):
-        with patch("mflux_webui.disk_space.free_bytes", return_value=30 * GIB):
+        with patch("solis_studio.disk_space.free_bytes", return_value=30 * GIB):
             self.assertEqual(check_download_space("/tmp", 10 * GIB), 30 * GIB)
 
     def test_free_bytes_reads_real_volume(self):
@@ -48,7 +48,7 @@ class DiskSpaceTest(unittest.TestCase):
             self.assertGreater(free_bytes(Path(temporary) / "missing" / "deeper"), 0)
 
     def test_free_bytes_returns_zero_when_volume_unreadable(self):
-        with patch("mflux_webui.disk_space.shutil.disk_usage", side_effect=OSError("boom")):
+        with patch("solis_studio.disk_space.shutil.disk_usage", side_effect=OSError("boom")):
             self.assertEqual(free_bytes(Path("/tmp")), 0)
 
     def test_format_size(self):

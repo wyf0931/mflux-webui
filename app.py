@@ -1,8 +1,10 @@
-"""兼容旧启动命令的入口；实际 Flask 应用位于 mflux_webui 包内。"""
+"""Solis Studio 独立 Web 后端入口（Uvicorn + FastAPI）。"""
 
-from mflux_webui import app, create_app
+import uvicorn
+
+from solis_studio import app, create_app
 
 __all__ = ["app", "create_app"]
 
 if __name__ == "__main__":
-    app.run(debug=False, host="0.0.0.0", port=8090)
+    uvicorn.run(app, host="127.0.0.1", port=8090, log_level="info")

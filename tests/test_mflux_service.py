@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from mflux_webui.mflux_service import MODEL_ID, MfluxService
+from solis_studio.mflux_service import MODEL_ID, MfluxService
 
 
 class MfluxServiceTest(unittest.TestCase):
@@ -33,7 +33,7 @@ class MfluxServiceTest(unittest.TestCase):
             ("mflux-community/flux2-klein-9b-mflux-q4", flux2, "flux2_klein_9b"),
         ]
         with patch.dict("sys.modules", modules), patch(
-            "mflux_webui.mflux_service.resolve_krea_checkpoint", side_effect=lambda repo: repo,
+            "solis_studio.mflux_service.resolve_krea_checkpoint", side_effect=lambda repo: repo,
         ):
             for repo_id, constructor, config_method in cases:
                 with self.subTest(repo_id=repo_id):

@@ -1,6 +1,6 @@
 import unittest
 
-from mflux_webui.vlm_service import (
+from solis_studio.vlm_service import (
     STRUCTURE_FIELDS,
     VlmService,
     build_instruction,

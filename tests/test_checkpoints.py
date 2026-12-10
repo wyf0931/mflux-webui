@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from mflux_webui.checkpoints import resolve_krea_checkpoint
+from solis_studio.checkpoints import resolve_krea_checkpoint
 
 
 class CheckpointTest(unittest.TestCase):

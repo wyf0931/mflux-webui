@@ -1,4 +1,4 @@
-name: macOS 桌面版打包
+name: macOS 桌面版打包与发布
 
 on:
   push:
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: write
     env:
@@ -28,6 +28,8 @@ jobs:
       APPLE_ID: ${{ secrets.APPLE_ID }}
       APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,15 +42,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: 确认 Apple Silicon 构建环境
         run: test "$(uname -m)" = arm64
-      - name: 安装锁定的依赖
+      - name: 安装依赖
         run: |
-          uv sync --locked --group desktop --python 3.11
+          uv sync --locked --group dev --python 3.11
           npm ci
-      - name: 前后端回归
+          npm --prefix frontend ci
+      - name: 前后端质量与回归检查
         run: |
           uv lock --check
-          uv run --locked --group desktop python -m unittest discover -s tests
-          node --test tests/js/*.test.cjs
+          uv run --locked --group dev python -m unittest discover -s tests
+          npm --prefix frontend run build
       - name: 导入可选的 Developer ID 证书
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -67,29 +70,26 @@ jobs:
             security list-keychains -d user -s "$KEYCHAIN_PATH" "$HOME/Library/Keychains/login.keychain-db"
             rm "$CERTIFICATE_PATH"
           fi
-      - name: 构建应用与 DMG
+      - name: 构建轻量级 Solis Studio.app 与 DMG（< 15 MB）
         run: |
           if [ -z "$APPLE_SIGNING_IDENTITY" ]; then
             unset APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
           fi
           npm run desktop:build -- --target aarch64-apple-darwin
-      - name: 验证安装包中的独立后端
-        run: |
-          uv run --locked --group desktop python scripts/smoke_desktop_backend.py \
-            "src-tauri/target/aarch64-apple-darwin/release/bundle/macos/mflux WebUI.app/Contents/Resources/backend/mflux-backend"
-      - name: 整理下载文件与校验值
+      - name: 整理下载产物、校验值与体积极检
         run: |
           mkdir -p dist/desktop
           VERSION="$(node -p 'require("./src-tauri/tauri.conf.json").version')"
-          cp src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg "dist/desktop/mflux-WebUI_${VERSION}_macos-arm64.dmg"
+          cp src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg "dist/desktop/Solis-Studio_${VERSION}_macos-arm64.dmg"
           ditto -c -k --sequesterRsrc --keepParent \
-            "src-tauri/target/aarch64-apple-darwin/release/bundle/macos/mflux WebUI.app" \
-            "dist/desktop/mflux-WebUI_${VERSION}_macos-arm64.app.zip"
+            "src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Solis Studio.app" \
+            "dist/desktop/Solis-Studio_${VERSION}_macos-arm64.app.zip"
           cd dist/desktop
           shasum -a 256 *.dmg *.zip > SHA256SUMS.txt
+          ls -lh
       - uses: actions/upload-artifact@v4
         with:
-          name: mflux-WebUI-macos-arm64
+          name: Solis-Studio-macos-arm64
           path: dist/desktop/
           retention-days: 14
       - name: 发布下载 Release
@@ -108,6 +108,6 @@ jobs:
           fi
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --prerelease \
-              --title "mflux WebUI 桌面版 $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
+              --title "Solis Studio $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
           fi
           gh release upload "$RELEASE_TAG" dist/desktop/* --clobber

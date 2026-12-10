@@ -1,18 +1,19 @@
 [project]
-name = "mflux-webui"
-version = "0.1.0"
-description = "mflux WebUI - Flask-based UI for local AI image generation"
+name = "solis-studio"
+version = "0.2.0"
+description = "Solis Studio - Apple Silicon native AI image creation studio powered by MLX"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "flask>=3.0.0",
+    "fastapi>=0.115.0",
     "huggingface-hub>=0.30.0",
     "mflux==0.22.0",
     "mlx-vlm==0.6.3",
     "modelscope>=1.27.0",
     "python-dotenv>=1.0.0",
+    "python-multipart>=0.0.12",
     "socksio>=1.0.0",
-    "tinydb>=4.8.2",
+    "uvicorn[standard]>=0.32.0",
 ]
 
 [tool.uv.sources]
@@ -20,6 +21,6 @@ dependencies = [
 mflux = { git = "https://github.com/mflux-community/mflux.git", rev = "602b26d242eb7ea9df2a765162a7f35c45c7a143" }
 
 [dependency-groups]
-desktop = [
-    "pyinstaller>=6.22,<7",
+dev = [
+    "httpx>=0.28.0",
 ]

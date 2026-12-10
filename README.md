@@ -1,147 +1,94 @@
-# mflux WebUI
+# Solis Studio
 
-**English** | [中文](README.zh-CN.md)
+English | [简体中文](README.zh-CN.md)
 
-A local image generation WebUI for Apple Silicon Macs: Flask backend, Alpine.js and daisyUI 5 frontend, inference powered by [mflux](https://github.com/mflux-community/mflux) and MLX. Weights and prompts never leave your machine.
+**Solis Studio** is an Apple Silicon–native AI image creation studio powered by MLX (`mflux` + `mlx-vlm`), designed for fast local text-to-image, image-to-image, multi-reference editing, local vision prompt extraction, and AI prompt enhancement — all inside a **5.8 MB** macOS desktop app.
 
-Text-to-image, reference-image editing, Qwen multi-reference editing, model cache management, an async queue, task logs and a gallery. A [macOS desktop build](docs/desktop.md) (Tauri 2) opens like a native app without installing Python or Node.js, and downloads models on first use. Installers are on [GitHub Releases](https://github.com/wyf0931/mflux-webui/releases).
+---
 
-## Features
+## Highlights
 
-- **Models**: Qwen Image 2.1 Turbo, Krea 2 Turbo, Z-Image Turbo, FLUX.2 Klein, in q4 and 4-bit quantizations.
-- **Reference images**: pick a file or paste with ⌘V / Ctrl+V, preview, replace or remove; uploaded only when you generate.
-- **Qwen multi-reference editing**: switch generation mode, add 1–10 images in order, and refer to them as "image one"/"figure 2" or `<image1>` / `<image2>`. The original single-image composition mode still works.
-- **Image-to-Text page (图生文)**: a standalone page where a local Qwen3-VL model turns any image into a one-line prompt plus seven structured dimensions, with copy and one-click handoff to the generate page.
-- **Per-model defaults**: steps and guidance follow the selected model; Qwen Turbo runs 8 steps with guidance fixed at 1.0.
-- **Queue**: status, model alias, elapsed time and results, with a log dialog showing full failure stacks.
-- **UI**: daisyUI Rausch light theme with a dark variant, Chinese font fallbacks, mobile layout.
-- **Channels**: Hugging Face and ModelScope, using each SDK's default model cache.
+- **Ultra-Lightweight Native macOS App (~5.8 MB DMG)**: Built with Tauri v2 + a `uv`-managed Apple Silicon MLX runtime (down from 303 MB PyInstaller bundles) with in-app engine inspection and hot-upgrades.
+- **Photography-First Studio UI**: Warm-cream light & warm-charcoal dark themes anchored by Solis Red (`#e60023`), collapsible inspector, zoomable canvas (`⌘ + Scroll`), Before/After comparison slider, visual aspect-ratio icons, bottom filmstrip, and `⌘K` Command Palette.
+- **Top Distilled MLX Models**: Qwen Image 2.1 Turbo (including 1–10 multi-reference image editing), Krea 2 Turbo, Z-Image Turbo, FLUX.2 Klein 4B/9B, plus custom HuggingFace models and local `.safetensors` LoRA management.
+- **Tiered Local VLM Assistants**: Built-in curated assistant lineup (`LiquidAI LFM3-VL 2B 4-bit/8-bit`, `Qwen3-VL 4B/8B`) with automatic hardware RAM recommendations, powering both inline **AI Prompt Enhance** and **Image-to-Prompt** extraction.
+- **Unified Memory Orchestrator & Real-Time Streaming**: FastAPI + SSE real-time step progress, task cancellation, SQLite (WAL + FTS5) unlimited gallery search, WebP thumbnails, lossless PNG metadata embedding (drag any output PNG back onto the canvas to restore parameters), live download speed/ETA, and built-in HTTP/SOCKS5 proxy configuration.
+
+---
 
 ## Screenshots
 
-| Generate | Gallery | Models |
-| --- | --- | --- |
-| ![Generate page](docs/images/generate.png) | ![Gallery page](docs/images/gallery.png) | ![Models page](docs/images/models.png) |
+### Studio Workbench
+![Solis Studio Workbench](docs/images/studio.png)
 
-| Queue | Task log dialog |
-| --- | --- |
-| ![Queue page](docs/images/queue.png) | ![Task log dialog](docs/images/task-logs.png) |
+### Models & Curated VLM Assistants
+![Solis Studio Models Library](docs/images/models.png)
 
-Screenshots use sample tasks and contain no user history.
+### Gallery
+![Solis Studio Gallery](docs/images/gallery.png)
 
-## Requirements
+### Vision-to-Prompt (Describe)
+![Solis Studio Describe](docs/images/describe.png)
 
-Apple Silicon Mac (M1 or later) with MLX support. Intel Macs, Windows and Linux are not supported. Development also needs Python 3.11+, Node.js 20+ with npm, and [uv](https://docs.astral.sh/uv/); the desktop build needs none of them.
+---
 
-Unified memory is the real constraint: MLX holds the full weights plus activations during sampling, and the peak is roughly twice the on-disk size of the model at 1024×1024. Close other memory-hungry apps before generating, and remember macOS itself needs a few GB.
+## System Requirements
 
-### Recommended configurations
+- **Hardware**: Apple Silicon Mac (M1 / M2 / M3 / M4 series)
+- **OS**: macOS 14.0 (Sonoma) or later
+- **Memory**:
+  - **16 GB Unified Memory**: Recommended with `FLUX.2 Klein 4B` / `Z-Image Turbo` + `LFM3-VL 2B · 4-bit`
+  - **24–32 GB Unified Memory**: Recommended with `Qwen Image 2.1 Turbo` / `FLUX.2 Klein 9B` + `LFM3-VL 2B · 8-bit` or `Qwen3-VL 4B · 4-bit`
+  - **48 GB+ Unified Memory**: Smooth co-residency for `Krea 2 Turbo` + `Qwen3-VL 8B · 4-bit`
+- **Disk Space**: ~15–40 GB free depending on downloaded model weights (installers do not bundle model weights).
 
-| Tier | Hardware | Free disk | What runs comfortably |
-| --- | --- | --- | --- |
-| Minimum | M1/M2, 16 GB unified memory | 30 GB | FLUX.2 Klein 4B · 4-bit at 1024×1024 (peak ≈ 10 GB); Z-Image Turbo 4-bit at 768×768 |
-| Recommended | M2 Pro / M3 / M4, 32 GB | 60 GB | Qwen Image 2.1 Turbo · q4 at 1024×1024 (peak ≈ 20 GB), FLUX.2 Klein 9B · q4 at 1024×1024 |
-| Comfortable | M4 Pro or better, 48 GB | 120 GB | Krea 2 Turbo · q4 at 1024×1024 (peak ≈ 31 GB), reference prompt analysis in the same session |
-| Heavy | M4 Max or better, 64 GB | 200 GB | Krea 2 Turbo · q4 at 1024×1024 together with the image-to-text model resident (≈ 31 GB + ≈ 6 GB), multi-reference editing on large canvases |
+---
 
-Disk budget: the recommended model set is 4.3–20.7 GB per model (about 64 GB for all six), the optional Qwen3-VL 8B 4-bit weights are 5.8 GB, and the Python environment adds roughly 3 GB.
+## Quick Start
 
-### Measured performance
+### macOS Desktop App (Recommended)
 
-Measured on a MacBook Pro (Apple M4 Pro, 14-core, 48 GB unified memory), macOS 26.5.2, 1024×1024, 8 steps, Turbo schedule:
+1. Download `Solis-Studio_<version>_macos-arm64.dmg` from [GitHub Releases](https://github.com/wyf0931/mflux-webui/releases).
+2. Drag **Solis Studio.app** into **Applications** and launch it.
+3. On first launch, Solis Studio automatically provisions its isolated Python 3.11 + MLX runtime via `uv` inside `~/Library/Application Support/ai.ohmyagent.solis/runtime/`. Subsequent launches open instantly.
 
-| Model | Weights | Peak MLX memory | Wall time |
-| --- | --- | --- | --- |
-| Qwen Image 2.1 Turbo · q4 | 10.0 GB | 20.5 GB | 93 s |
-| Krea 2 Turbo · q4 | 14.7 GB | 31.3 GB | 185 s |
-| Qwen Image 2.1 Turbo · q4 at 512×512 | 10.0 GB | 14.3 GB | 22 s |
-
-The idle Flask backend uses about 60 MB RSS before any model is loaded. Peaks for models not listed above scale at about 2.1× their weight size at 1024×1024, and halve again at 512×512.
-
-## Quick start
+### Local Development
 
 ```bash
-git clone https://github.com/wyf0931/mflux-webui.git
-cd mflux-webui
-uv sync
+# Install Python & Node dependencies
+uv sync --group dev
 npm install
+npm --prefix frontend install
+
+# Run desktop app in dev mode (Vite HMR + Tauri v2)
+npm run desktop:dev
+
+# Or run standalone web backend + built SPA
 npm run build
 uv run python app.py
 ```
 
-Open <http://127.0.0.1:8090>, download a model from the Models page, then generate. `uv sync` pins mflux to the commit that adds Qwen Image 2.1 Turbo support, so do not install a global mflux on the side.
+---
 
-For background operation use `./ops.sh start|stop|status|logs`, and build the desktop app with `./ops.sh build`; see [Development and operations](docs/development.md).
+## Core Stack & Licenses
 
-## Dependencies and licenses
+| Component | Purpose | License |
+| --- | --- | --- |
+| [Tauri v2](https://v2.tauri.app/) | Native macOS desktop shell & updater | MIT / Apache-2.0 |
+| [React 19](https://react.dev/) + [Vite](https://vite.dev/) + [Radix UI](https://www.radix-ui.com/) | Canvas-first Studio SPA | MIT |
+| [FastAPI](https://fastapi.tiangolo.com/) + [Uvicorn](https://www.uvicorn.org/) | Async API & SSE real-time event stream | MIT |
+| [mflux](https://github.com/mflux-community/mflux) | Apple Silicon MLX diffusion inference | MIT |
+| [mlx-vlm](https://github.com/Blaizzy/mlx-vlm) | Local vision-language inference | MIT |
+| [uv](https://github.com/astral-sh/uv) | Managed Python + MLX runtime provisioning | MIT / Apache-2.0 |
 
-Direct Python dependencies, plus the notable transitive packages that ship in the environment:
+---
 
-| Dependency | Version | License | Role |
-| --- | --- | --- | --- |
-| [mflux](https://github.com/mflux-community/mflux) | 0.22.0 (`602b26d`) | MIT | Model loading, schedulers, inference |
-| [MLX](https://github.com/ml-explore/mlx) | 0.32.3 | MIT | Apple Silicon array framework |
-| [MLX-LM](https://github.com/ml-explore/mlx-lm) | 0.32.2 | MIT | Language-model utilities |
-| [mlx-vlm](https://github.com/Blaizzy/mlx-vlm) | 0.6.3 | MIT | Local Qwen3-VL reference prompt analysis |
-| [Flask](https://github.com/pallets/flask) | 3.1.2 | BSD-3-Clause | HTTP server and pages |
-| [huggingface_hub](https://github.com/huggingface/huggingface_hub) | 1.8.0 | Apache-2.0 | Hugging Face cache and downloads |
-| [ModelScope](https://github.com/modelscope/modelscope) | 1.39.1 | Apache-2.0 | ModelScope cache and downloads |
-| [Transformers](https://github.com/huggingface/transformers) | 5.15.1 | Apache-2.0 | Tokenizers, processors, VLM configs |
-| [PyTorch](https://github.com/pytorch/pytorch) | 2.14.1 | BSD-3-Clause (composite) | Pulled in by the model stack |
-| [OpenCV Python](https://github.com/opencv/opencv-python) | 4.13.0.92 | Apache-2.0 | Image ops required by mlx-vlm |
-| [safetensors](https://github.com/huggingface/safetensors) | 0.8.0 | Apache-2.0 | Weight file format |
-| [tokenizers](https://github.com/huggingface/tokenizers) | 0.22.2 | Apache-2.0 | Text tokenization |
-| [NumPy](https://github.com/numpy/numpy) | 2.4.4 | BSD-3-Clause | Array math |
-| [SciPy](https://github.com/scipy/scipy) | 1.17.1 | BSD-3-Clause | Audio/resampling helpers in MLX stack |
-| [Pillow](https://github.com/python-pillow/Pillow) | 12.3.0 | MIT-CMU | Image encoding and decoding |
-| [python-dotenv](https://github.com/theskumar/python-dotenv) | 1.2.3 | BSD-3-Clause | `.env` loading |
-| [TinyDB](https://github.com/msiemens/tinydb) | 4.8.2 | MIT | History and queue records |
-| [socksio](https://github.com/sethmlarson/socksio) | 1.0.0 | MIT | SOCKS proxy support for HTTP clients |
+## Documentation & Verification
 
-Frontend and desktop toolchain:
-
-| Dependency | Version | License | Role |
-| --- | --- | --- | --- |
-| [Alpine.js](https://github.com/alpinejs/alpine) | 3.16.2 | MIT | Page interactivity |
-| [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) | 4.3.3 | MIT | Layout utilities |
-| [daisyUI](https://github.com/saadeghi/daisyui) | 5.7.17 | MIT | Component library and themes |
-| [esbuild](https://github.com/evanw/esbuild) | 0.28.2 | MIT | JavaScript bundling |
-| [Tauri](https://github.com/tauri-apps/tauri) | 2.x | MIT OR Apache-2.0 | Desktop shell (Rust) |
-| [PyInstaller](https://github.com/pyinstaller/pyinstaller) | 6.22.3 | GPL-2.0-or-later with bootloader exception | Desktop backend packaging, build time only |
-
-Notes:
-
-- No inpainting model such as LaMa is used or downloaded; generation goes through the mflux model families listed above.
-- Model weights are not bundled. Each checkpoint carries its own license on Hugging Face or ModelScope; review the model card before use, especially for commercial use.
-- The project itself is released under the [ISC License](LICENSE).
-
-## Documentation
-
-| Document | Contents |
-| --- | --- |
-| [Docs index](docs/README.md) | Navigation for all documents (Chinese) |
-| [Usage guide](docs/usage.md) | Text-to-image, image-to-image, Qwen multi-reference editing, queue and logs |
-| [Models and configuration](docs/configuration.md) | Model catalog, download channels, environment variables, data locations |
-| [Image-to-Text (图生文)](docs/image-description.md) | Standalone image-to-text page, local Qwen3-VL setup, output structure and API |
-| [macOS desktop app](docs/desktop.md) | Install, separate data directory, local build, GitHub Actions and releases |
-| [Development and operations](docs/development.md) | Install, build, background runs, automated checks, project layout |
-| [Theme and components](docs/theme.md) | daisyUI theme tokens, system fonts, component conventions |
-| [Qwen Image 2.1 Turbo notes](docs/qwen-image-21-turbo.md) | Pinned dependency, model requirements, troubleshooting |
-| [Contributing guide](AGENTS.md) | Development commands and collaboration rules (Chinese) |
-
-## Development checks
-
-```bash
-npm run build
-node --test tests/js/*.test.cjs
-uv run python -m unittest discover -s tests
-uv lock --check
-uv run python -m compileall app.py mflux_webui tests
-uv run --with ruff ruff check app.py mflux_webui tests
-```
-
-Issues and pull requests are welcome. Describe user-visible behaviour changes, include reproduction steps for bugs, and run the checks above before opening a PR.
-
-## License
-
-Released under the [ISC License](LICENSE).
+- Detailed Chinese docs index: [docs/README.md](docs/README.md)
+- Desktop release notes: [docs/desktop-release-notes.md](docs/desktop-release-notes.md)
+- Verification commands:
+  - `uv lock --check`
+  - `uv run python -m unittest discover -s tests`
+  - `npm --prefix frontend run build`
+  - `npm run desktop:build`

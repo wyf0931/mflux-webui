@@ -1,4 +1,10 @@
 [[permission]]
 identifier = "allow-desktop-controls"
-description = "允许本地启动页面管理桌面后端。"
-commands.allow = ["desktop_status", "desktop_retry", "desktop_open_logs"]
+description = "允许本地桌面 SPA 查询引擎状态、重试启动、热更新运行时、打开日志与图片预览。"
+commands.allow = [
+  "desktop_status",
+  "desktop_retry",
+  "desktop_open_logs",
+  "desktop_open_image",
+  "desktop_upgrade_runtime"
+]

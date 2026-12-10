@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from mflux_webui.model_registry import catalog_models, configured_sources
+from solis_studio.model_registry import catalog_models, configured_sources
 
 
 class ModelRegistryTest(unittest.TestCase):

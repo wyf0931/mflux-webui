@@ -1,8 +1,8 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from mflux_webui.mflux_service import MODEL_ID
-from mflux_webui.model_downloader import ModelDownloadManager
+from solis_studio.mflux_service import MODEL_ID
+from solis_studio.model_downloader import ModelDownloadManager
 
 
 class ModelDownloadManagerTest(unittest.TestCase):
@@ -11,7 +11,7 @@ class ModelDownloadManagerTest(unittest.TestCase):
         self.executor = Mock()
         self.manager._executor = self.executor
         # 下载前的空间检查依赖机器实际磁盘，测试统一模拟为充足空间。
-        patcher = patch("mflux_webui.disk_space.free_bytes", return_value=1024**4)
+        patcher = patch("solis_studio.disk_space.free_bytes", return_value=1024**4)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -26,7 +26,7 @@ class ModelDownloadManagerTest(unittest.TestCase):
         self.assertEqual(task["taskId"], "modelscope:krea/Krea-2-Turbo")
 
     def test_rejects_download_when_disk_is_full(self):
-        with patch("mflux_webui.disk_space.free_bytes", return_value=1024**3), \
+        with patch("solis_studio.disk_space.free_bytes", return_value=1024**3), \
                 self.assertRaisesRegex(Exception, "磁盘空间不足"):
             self.manager.start(MODEL_ID)
 

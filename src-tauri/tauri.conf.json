@@ -1,17 +1,18 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "mflux WebUI",
-  "version": "0.1.5",
-  "identifier": "io.github.wyf0931.mflux-webui",
+  "productName": "Solis Studio",
+  "version": "0.2.0",
+  "identifier": "ai.ohmyagent.solis",
   "build": {
-    "beforeDevCommand": "npm run desktop:prepare",
-    "beforeBuildCommand": "npm run desktop:prepare",
-    "frontendDist": "../build/desktop/frontend"
+    "beforeDevCommand": "npm --prefix frontend run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "python3 scripts/prepare_desktop_runtime.py",
+    "frontendDist": "../frontend/dist"
   },
   "app": {
     "windows": [],
     "security": {
-      "csp": "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob: http://127.0.0.1:*; connect-src ipc: http://ipc.localhost http://127.0.0.1:*"
     }
   },
   "bundle": {
@@ -20,7 +21,7 @@
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns"],
     "macOS": {
       "minimumSystemVersion": "14.0",
-      "files": { "Resources/backend": "../build/desktop/backend" },
+      "files": { "Resources/runtime": "../build/desktop/runtime-src" },
       "entitlements": "Entitlements.plist",
       "hardenedRuntime": true
     }

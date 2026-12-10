@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from huggingface_hub.errors import CacheNotFound
 
-from mflux_webui.model_cache import (
+from solis_studio.model_cache import (
     get_cached_models,
     get_model_family,
     is_mflux_image_model,
@@ -13,7 +13,7 @@ from mflux_webui.model_cache import (
 
 class ModelCacheTest(unittest.TestCase):
     @patch.dict("os.environ", {"MODEL_REPO": "huggingface"})
-    @patch("mflux_webui.model_cache.scan_cache_dir", side_effect=CacheNotFound("尚未下载模型", Path("/missing-cache")))
+    @patch("solis_studio.model_cache.scan_cache_dir", side_effect=CacheNotFound("尚未下载模型", Path("/missing-cache")))
     def test_first_launch_without_cache_returns_empty_models(self, _scan):
         self.assertEqual(get_cached_models(), {"models": [], "error": None})
 
@@ -30,7 +30,7 @@ class ModelCacheTest(unittest.TestCase):
         self.assertEqual(get_model_family("filipstrand/Z-Image-Turbo-mflux-4bit"), "Z-Image")
         self.assertEqual(get_model_family("mlx-community/FLUX.2-klein-9b-4bit"), "FLUX.2")
 
-    @patch("mflux_webui.model_cache.scan_cache_dir", side_effect=OSError("缓存不可读"))
+    @patch("solis_studio.model_cache.scan_cache_dir", side_effect=OSError("缓存不可读"))
     def test_returns_error_when_cache_cannot_be_read(self, _scan):
         result = get_cached_models()
         self.assertEqual(result["models"], [])
