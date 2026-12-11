@@ -14,7 +14,7 @@ class InstructionTest(unittest.TestCase):
         for field in STRUCTURE_FIELDS:
             self.assertIn(field, instruction)
         self.assertIn("用户关注点：聚焦人物", instruction)
-        self.assertIn("只输出一个 JSON 对象", instruction)
+        self.assertIn("JSON object", instruction)
 
     def test_instruction_without_focus_asks_for_balanced_description(self):
         self.assertIn("均衡描述", build_instruction("   "))
@@ -60,6 +60,17 @@ class VlmServiceTest(unittest.TestCase):
         with self.assertRaises(ValueError) as raised:
             service.describe("reference.png")
         self.assertIn("视觉与提示词助手", str(raised.exception))
+
+    def test_parse_description_strips_think_block_before_json(self):
+        raw = (
+            "<think>先观察图像构图与光线，再组织 JSON。</think>\n"
+            '{"prompt": "A smiling woman in a cream top against a soft pink backdrop.", '
+            '"structure": {"构图与布局": "正面居中半身肖像", "光线与曝光": "柔和均匀的漫射光"}}'
+        )
+        parsed = parse_description(raw)
+        self.assertEqual(parsed["prompt"], "A smiling woman in a cream top against a soft pink backdrop.")
+        self.assertEqual(len(parsed["structure"]), 2)
+        self.assertEqual(parsed["structure"][0]["label"], "构图与布局")
 
 
 if __name__ == "__main__":

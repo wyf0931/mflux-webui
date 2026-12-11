@@ -14,7 +14,7 @@ from .model_registry import iter_assistant_specs, recommended_assistant_repo_id
 
 DEFAULT_MODEL_ID = "lmstudio-community/Qwen3-VL-8B-Instruct-MLX-4bit"
 MAX_FOCUS_LENGTH = 300
-MAX_TOKENS = 800
+MAX_TOKENS = 1200
 
 # 顺序即前端结构化表格的展示顺序。
 STRUCTURE_FIELDS = (
@@ -27,9 +27,13 @@ STRUCTURE_FIELDS = (
     "风格与质感",
 )
 
-INSTRUCTION = """你是专业的图像提示词工程师。分析这张参考图，只输出一个 JSON 对象，不要输出其它文字：
-{{"prompt": "一句英文图像提示词，按主体、动作、环境、构图、光线、配色、镜头与质感顺序描述，可直接用于文生图", "structure": {{{fields}}}}}
-要求：prompt 为英文；structure 每个字段用一句中文描述；镜头与参数给出合理推测（焦段、光圈、景深、快门）；不要出现“参考图”字样。{focus}"""
+INSTRUCTION = """You are an expert AI image prompt engineer. Analyze the image and output ONLY a single valid JSON object (no thinking process, no markdown fences, no extra text):
+{{"prompt": "<one fluent English image-generation prompt ordered by subject, action, setting, composition, lighting, color palette, lens/camera, and style/texture>", "structure": {{{fields}}}}}
+Rules:
+1. "prompt" MUST be in English and directly usable for text-to-image models.
+2. Each value inside "structure" MUST be one concise Chinese sentence describing that dimension.
+3. For "镜头与参数", infer plausible focal length, aperture, depth of field, and shutter/shooting style.
+4. Never mention "reference image" or "参考图".{focus}"""
 
 
 def configured_model_id():
@@ -51,15 +55,38 @@ def build_instruction(focus=""):
     return INSTRUCTION.format(fields=fields, focus=focus_line)
 
 
+def _strip_thinking(text: str) -> str:
+    """移除推理模型可能输出的 <think>...</think> 思维链块，只保留最终回答。"""
+    if not isinstance(text, str):
+        return ""
+    cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
+    if "<think>" in cleaned.lower():
+        # 若思维链被截断未闭合，但后续或末尾包含 JSON，则尽量截出 JSON；否则去掉开头标签。
+        idx = cleaned.lower().find("<think>")
+        after = cleaned[idx + len("<think>"):]
+        json_start = after.find("{")
+        cleaned = after[json_start:].strip() if json_start != -1 else after.strip()
+    return cleaned
+
+
 def _extract_json(text):
-    """从可能带代码围栏或前后缀的回复中取出第一个 JSON 对象。"""
-    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.MULTILINE).strip()
+    """从可能带思维链、代码围栏或前后缀的回复中取出最后一个完整 JSON 对象。"""
+    cleaned = _strip_thinking(text)
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned.strip(), flags=re.MULTILINE).strip()
     start, end = cleaned.find("{"), cleaned.rfind("}")
     if start == -1 or end <= start:
         return None
+    candidate = cleaned[start:end + 1]
     try:
-        return json.loads(cleaned[start:end + 1])
+        return json.loads(candidate)
     except json.JSONDecodeError:
+        # 若前面文本里混入过花括号，尝试从最后一个包含 "prompt" 的 '{' 开始解析
+        alt_start = cleaned.rfind('{"prompt"')
+        if alt_start != -1 and end > alt_start:
+            try:
+                return json.loads(cleaned[alt_start:end + 1])
+            except json.JSONDecodeError:
+                pass
         return None
 
 
@@ -87,12 +114,15 @@ def _structure_rows(structure):
 
 
 def parse_description(text):
-    """把模型输出解析为一句提示词与结构化行；JSON 不可用时降级为纯文本提示词。"""
+    """把模型输出解析为一句提示词与结构化行；JSON 不可用时降级为清理后的纯文本提示词。"""
     if not isinstance(text, str) or not text.strip():
         raise ValueError("视觉模型没有返回描述内容")
     data = _extract_json(text)
     if not isinstance(data, dict):
-        return {"prompt": text.strip(), "structure": []}
+        fallback = _strip_thinking(text).strip()
+        if not fallback:
+            raise ValueError("视觉模型没有返回可用的提示词")
+        return {"prompt": fallback, "structure": []}
 
     rows = _structure_rows(data.get("structure"))
     prompt = str(data.get("prompt") or "").strip()
@@ -158,6 +188,25 @@ class VlmService:
         model, processor = load(self.model_id)
         return model, processor, load_config(self.model_id)
 
+    @staticmethod
+    def _format_chat_prompt(processor, config, instruction: str, num_images: int) -> str:
+        """构造聊天模板，对支持思考模式的模型（如 LFM3-VL / Qwen3）默认关闭思考链以直出结构化结果。"""
+        from mlx_vlm.prompt_utils import apply_chat_template
+
+        try:
+            return cast(
+                str,
+                apply_chat_template(
+                    processor,
+                    config,
+                    instruction,
+                    num_images=num_images,
+                    enable_thinking=False,
+                ),
+            )
+        except TypeError:
+            return cast(str, apply_chat_template(processor, config, instruction, num_images=num_images))
+
     def describe(self, image_path, focus=""):
         """分析一张本地图片，返回提示词、结构化维度、模型与耗时。"""
         self._ensure_ready_model()
@@ -168,13 +217,12 @@ class VlmService:
                 memory_orchestrator.prepare_for("vlm")
                 # 延迟导入 MLX，模型库、缓存接口和测试都不需要初始化 Metal。
                 from mlx_vlm import generate
-                from mlx_vlm.prompt_utils import apply_chat_template
 
                 if self._loaded is None:
                     self._loaded = self._load()
                     memory_orchestrator.set_loaded("vlm", [self.model_id])
                 model, processor, config = self._loaded
-                prompt = cast(str, apply_chat_template(processor, config, instruction, num_images=1))
+                prompt = self._format_chat_prompt(processor, config, instruction, num_images=1)
                 # mlx-vlm 的 generate 签名把 processor 标注成 tokenizer，实际接受 VLM processor。
                 run = cast(Any, generate)
                 output = run(
@@ -192,35 +240,37 @@ class VlmService:
         }
 
     def enhance_prompt(self, raw_prompt: str, style: str = "") -> dict[str, Any]:
-        """用本地 Qwen3-VL 将简短中文/英文想法扩写为专业摄影/艺术英文生图提示词。"""
+        """用本地视觉语言助手将简短中文/英文想法扩写为专业摄影/艺术英文生图提示词。"""
         raw_prompt = (raw_prompt or "").strip()
         if not raw_prompt:
             raise ValueError("请先输入想要扩写的提示词想法")
         self._ensure_ready_model()
-        style_hint = f"目标风格倾向：{style}。" if style.strip() else ""
+        style_hint = f"Target style: {style}. " if style.strip() else ""
         instruction = (
-            "你是世界顶级的 AI 图像提示词导演。请将用户的简短想法扩写为一段高质量、可直接用于 FLUX/Qwen 图像模型的英文提示词。"
-            f"{style_hint}要求：只输出最终英文提示词本身，不要解释、不要引号、不要前缀；精准补充主体细节、构图、光线、色彩层次与材质质感。\n"
-            f"用户想法：{raw_prompt}"
+            "You are a world-class AI image prompt director. Expand the user's short idea into ONE rich, "
+            "fluent English prompt ready for FLUX/Qwen image generation. "
+            f"{style_hint}Output ONLY the final English prompt text—no thinking, no quotes, no prefix, no explanation. "
+            "Include vivid subject details, composition, lighting, color palette, lens/camera feel, and texture.\n"
+            f"User idea: {raw_prompt}"
         )
         started_at = time.monotonic()
         try:
             with memory_orchestrator.gpu_lock, self._lock:
                 memory_orchestrator.prepare_for("vlm")
                 from mlx_vlm import generate
-                from mlx_vlm.prompt_utils import apply_chat_template
 
                 if self._loaded is None:
                     self._loaded = self._load()
                     memory_orchestrator.set_loaded("vlm", [self.model_id])
                 model, processor, config = self._loaded
-                prompt = cast(str, apply_chat_template(processor, config, instruction, num_images=0))
+                prompt = self._format_chat_prompt(processor, config, instruction, num_images=0)
                 run = cast(Any, generate)
-                output = run(model, processor, prompt, max_tokens=360, temperature=0.4, verbose=False)
+                output = run(model, processor, prompt, max_tokens=420, temperature=0.4, verbose=False)
         except Exception as exc:
             raise RuntimeError(f"提示词智能扩写失败：{exc}") from exc
 
-        enhanced = (getattr(output, "text", None) or str(output)).strip().strip('"').strip("'")
+        raw_text = getattr(output, "text", None) or str(output)
+        enhanced = _strip_thinking(raw_text).strip().strip('"').strip("'")
         if not enhanced:
             raise ValueError("模型未返回有效的扩写结果")
         return {
