@@ -221,15 +221,17 @@ class ModelDownloadManager:
                 return active
             cancel_event = Event()
             estimated_bytes = int(size_gb * 1024**3) if size_gb > 0 else 0
+            existing_bytes = _dir_size(repo_cache_dir(repo_id, source))
+            initial_done = min(existing_bytes, estimated_bytes) if estimated_bytes > 0 else existing_bytes
             task = {
                 "taskId": task_key,
                 "repoId": repo_id,
                 "source": source,
                 "status": "queued",
-                "currentFile": "正在准备下载…",
+                "currentFile": "正在续传上次进度…" if initial_done > 0 else "正在准备下载…",
                 "filesDone": 0,
                 "filesTotal": 0,
-                "bytesDone": 0,
+                "bytesDone": initial_done,
                 "bytesTotal": estimated_bytes,
                 "speedBps": 0,
                 "etaSeconds": None,
@@ -286,6 +288,33 @@ class ModelDownloadManager:
                         etaSeconds=eta,
                     )
 
+        max_retries = 4
+
+        def _with_retry(label: str, fn):
+            last_exc = None
+            for attempt in range(1, max_retries + 1):
+                if cancel_event.is_set():
+                    raise _DownloadCancelledError()
+                try:
+                    return fn()
+                except _DownloadCancelledError:
+                    raise
+                except Exception as exc:
+                    last_exc = exc
+                    if attempt >= max_retries or cancel_event.is_set():
+                        raise
+                    wait_sec = 2 * (2 ** (attempt - 1))
+                    self._set(
+                        task_key,
+                        currentFile=f"网络中断，{wait_sec}s 后自动续传重试 ({attempt}/{max_retries - 1})：{label}",
+                        speedBps=0,
+                    )
+                    if cancel_event.wait(wait_sec):
+                        raise _DownloadCancelledError()
+                    apply_proxy_setting()
+            if last_exc:
+                raise last_exc
+
         monitor_thread = threading.Thread(target=_monitor_cache_growth, daemon=True, name="dl-progress-monitor")
         monitor_thread.start()
         try:
@@ -293,12 +322,13 @@ class ModelDownloadManager:
                 self._set(task_key, status="downloading", currentFile="正在从 ModelScope 拉取模型快照…")
                 from modelscope.hub.snapshot_download import snapshot_download
 
-                if cancel_event.is_set():
-                    raise _DownloadCancelledError()
-                snapshot_download(repo_id)
+                _with_retry("ModelScope 快照", lambda: snapshot_download(repo_id))
             else:
                 self._set(task_key, status="downloading", currentFile="正在获取仓库文件清单…")
-                info = HfApi().model_info(repo_id, files_metadata=True, timeout=20)
+                info = _with_retry(
+                    "文件清单",
+                    lambda: HfApi().model_info(repo_id, files_metadata=True, timeout=20),
+                )
                 files = [file for file in (info.siblings or []) if file.rfilename]
                 total = sum(file.size or 0 for file in files) or estimated_bytes
                 total_box[0] = total
@@ -309,7 +339,11 @@ class ModelDownloadManager:
                     if cancel_event.is_set():
                         raise _DownloadCancelledError()
                     self._set(task_key, currentFile=file.rfilename)
-                    hf_hub_download(repo_id=repo_id, filename=file.rfilename)
+                    # hf_hub_download 原生基于 .incomplete 块断点续传；中断后自动重试不重头下载。
+                    _with_retry(
+                        file.rfilename,
+                        lambda filename=file.rfilename: hf_hub_download(repo_id=repo_id, filename=filename),
+                    )
                     completed_bytes += file.size or 0
                     elapsed = max(0.2, time.monotonic() - started_at)
                     speed = int(completed_bytes / elapsed)

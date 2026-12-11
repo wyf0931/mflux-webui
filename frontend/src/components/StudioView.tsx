@@ -201,7 +201,7 @@ export function StudioView() {
                     type="button"
                     disabled={enhancingPrompt || !form.prompt.trim()}
                     onClick={enhanceCurrentPrompt}
-                    title="调用本地 Qwen3-VL 将中文/简短想法扩写为专业英文提示词"
+                    title="调用本地视觉语言助手将简短想法扩写为专业英文提示词"
                     className="flex h-5 items-center gap-1 rounded bg-[var(--accent-soft)] px-1.5 text-[10.5px] font-medium text-[var(--accent)] transition-opacity hover:opacity-90 disabled:opacity-40"
                   >
                     {enhancingPrompt ? (

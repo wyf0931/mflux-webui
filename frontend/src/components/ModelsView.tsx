@@ -536,7 +536,7 @@ export function ModelsView() {
                           className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--accent-hover)]"
                         >
                           <Download className="h-3.5 w-3.5" />
-                          <span>下载助手</span>
+                          <span>{dl && dl.bytesDone > 0 ? "继续下载" : "下载助手"}</span>
                         </button>
                       )}
                     </div>
@@ -714,7 +714,7 @@ export function ModelsView() {
                         className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--accent-hover)]"
                       >
                         <Download className="h-3.5 w-3.5" />
-                        <span>下载模型</span>
+                        <span>{dl && dl.bytesDone > 0 ? "继续下载" : "下载模型"}</span>
                       </button>
                     )}
                   </div>
