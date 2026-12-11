@@ -5,6 +5,7 @@ import { api, desktop, imageUrl, isTauriDesktop, thumbnailUrl } from "../lib/api
 import { copyToClipboard, formatDuration, formatTimestamp } from "../lib/format";
 import { useStudioStore } from "../store/studioStore";
 import type { HistoryEntry } from "../types";
+import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 
 export function GalleryView() {
   const { history, models, reuseFromHistory, toggleFavorite, deleteHistoryItem, showToast } = useStudioStore();
@@ -13,6 +14,7 @@ export function GalleryView() {
   const [favoriteOnly, setFavoriteOnly] = useState(false);
   const [serverResults, setServerResults] = useState<HistoryEntry[] | null>(null);
   const [preview, setPreview] = useState<HistoryEntry | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<HistoryEntry | null>(null);
 
   const modelLabels = useMemo(() => {
     const map = new Map<string, string>();
@@ -153,7 +155,7 @@ export function GalleryView() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => deleteHistoryItem(item.timestamp)}
+                      onClick={() => setPendingDelete(item)}
                       title="删除"
                       className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/75 text-white hover:bg-[var(--danger)]"
                     >
@@ -235,6 +237,15 @@ export function GalleryView() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+      <DeleteConfirmDialog
+        target={pendingDelete}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={(timestamp) => {
+          deleteHistoryItem(timestamp);
+          if (preview?.timestamp === timestamp) setPreview(null);
+          setPendingDelete(null);
+        }}
+      />
     </div>
   );
 }

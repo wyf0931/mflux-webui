@@ -10,6 +10,7 @@ dependencies = [
     "mflux==0.22.0",
     "mlx-vlm==0.6.3",
     "modelscope>=1.27.0",
+    "pillow>=10.0.0,<13.0.0",
     "python-dotenv>=1.0.0",
     "python-multipart>=0.0.12",
     "socksio>=1.0.0",

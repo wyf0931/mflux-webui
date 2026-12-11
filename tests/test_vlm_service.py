@@ -56,10 +56,10 @@ class ParseDescriptionTest(unittest.TestCase):
 class VlmServiceTest(unittest.TestCase):
     def test_missing_cached_model_reports_download_hint(self):
         service = VlmService("example/not-cached")
-        service.is_model_cached = lambda: False
+        service._is_repo_cached = staticmethod(lambda _repo: False)
         with self.assertRaises(ValueError) as raised:
             service.describe("reference.png")
-        self.assertIn("hf download example/not-cached", str(raised.exception))
+        self.assertIn("视觉与提示词助手", str(raised.exception))
 
 
 if __name__ == "__main__":

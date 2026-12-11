@@ -5,7 +5,7 @@ import { copyToClipboard } from "../lib/format";
 import { useStudioStore } from "../store/studioStore";
 import type { DescribeResult } from "../types";
 
-const FOCUS_PRESETS = ["均衡描述", "人物与穿搭", "光线与氛围", "构图与镜头", "建筑与材质"];
+const FOCUS_PRESETS = ["人物与穿搭", "光线与氛围", "构图与镜头", "色彩与色调", "建筑与材质", "质感与细节"];
 
 export function DescribeView() {
   const { assistants, activeAssistantId, selectAssistant, sendPromptToStudio, setView, showToast } = useStudioStore();
@@ -13,9 +13,14 @@ export function DescribeView() {
   const [modelInfo, setModelInfo] = useState<{ modelId: string; cached: boolean } | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
-  const [focus, setFocus] = useState("");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [customFocus, setCustomFocus] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<DescribeResult | null>(null);
+
+  const toggleTag = (tag: string) => {
+    setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
+  };
 
   const installedAssistants = assistants.filter((a) => a.installed);
 
@@ -46,7 +51,8 @@ export function DescribeView() {
     try {
       const fd = new FormData();
       fd.set("image", file, file.name);
-      if (focus.trim()) fd.set("focus", focus.trim());
+      const combinedFocus = [...selectedTags, customFocus.trim()].filter(Boolean).join("、");
+      if (combinedFocus) fd.set("focus", combinedFocus);
       const res = await api.describeImage(fd);
       setResult(res);
     } catch (err) {
@@ -109,31 +115,56 @@ export function DescribeView() {
         </button>
 
         <div className="space-y-2">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-            分析侧重点
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {FOCUS_PRESETS.map((preset) => (
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              分析侧重点（可多选）
+            </span>
+            {selectedTags.length > 0 && (
               <button
-                key={preset}
                 type="button"
-                onClick={() => setFocus(preset === "均衡描述" ? "" : preset)}
-                className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
-                  (preset === "均衡描述" && !focus) || focus === preset
-                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
-                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-                }`}
+                onClick={() => setSelectedTags([])}
+                className="text-[11px] text-[var(--text-muted)] hover:text-[var(--accent)]"
               >
-                {preset}
+                重置均衡
               </button>
-            ))}
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSelectedTags([])}
+              className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                selectedTags.length === 0
+                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+              }`}
+            >
+              均衡描述
+            </button>
+            {FOCUS_PRESETS.map((preset) => {
+              const active = selectedTags.includes(preset);
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => toggleTag(preset)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    active
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                  }`}
+                >
+                  {preset}
+                </button>
+              );
+            })}
           </div>
           <input
             type="text"
-            value={focus}
-            onChange={(e) => setFocus(e.target.value)}
-            placeholder="自定义关注点（可选）…"
-            className="h-8 w-full rounded-lg border bg-[var(--bg-elevated)] px-2.5 text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+            value={customFocus}
+            onChange={(e) => setCustomFocus(e.target.value)}
+            placeholder="补充自定义关注点（可与上方标签叠加）…"
+            className="h-8 w-full rounded-xl border bg-[var(--bg-elevated)] px-2.5 text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
           />
         </div>
 

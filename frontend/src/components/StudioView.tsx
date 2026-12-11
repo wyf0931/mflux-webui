@@ -23,6 +23,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, desktop, imageUrl, isTauriDesktop, thumbnailUrl } from "../lib/api";
 import { ASPECT_PRESETS, copyToClipboard, formatDuration } from "../lib/format";
 import { useStudioStore } from "../store/studioStore";
+import type { HistoryEntry } from "../types";
+import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 
 export function StudioView() {
   const {
@@ -67,6 +69,7 @@ export function StudioView() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showLoraAdd, setShowLoraAdd] = useState(false);
   const [loraPathInput, setLoraPathInput] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<HistoryEntry | null>(null);
 
   const installedModels = useMemo(() => models.filter((m) => m.installed), [models]);
   const selectedModel = useMemo(
@@ -859,7 +862,7 @@ export function StudioView() {
               </button>
               <button
                 type="button"
-                onClick={() => deleteHistoryItem(activeCanvasImage.timestamp)}
+                onClick={() => setPendingDelete(activeCanvasImage)}
                 className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--danger)]/10 hover:text-[var(--danger)]"
                 title="删除作品"
               >
@@ -900,6 +903,14 @@ export function StudioView() {
           </div>
         )}
       </div>
+      <DeleteConfirmDialog
+        target={pendingDelete}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={(timestamp) => {
+          deleteHistoryItem(timestamp);
+          setPendingDelete(null);
+        }}
+      />
     </div>
   );
 }

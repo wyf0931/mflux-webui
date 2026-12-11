@@ -4,6 +4,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { DescribeView } from "./components/DescribeView";
 import { GalleryView } from "./components/GalleryView";
 import { ModelsView } from "./components/ModelsView";
+import { NotificationDrawer } from "./components/NotificationDrawer";
 import { QueueDrawer } from "./components/QueueDrawer";
 import { StudioView } from "./components/StudioView";
 import { Titlebar } from "./components/Titlebar";
@@ -106,6 +107,7 @@ export function App() {
         {view === "models" && <ModelsView />}
       </main>
       <QueueDrawer />
+      <NotificationDrawer />
       <CommandPalette />
 
       {toast && (

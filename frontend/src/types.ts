@@ -172,3 +172,13 @@ export interface ReferenceImageItem {
   name: string;
   preview: string;
 }
+
+export interface StudioNotification {
+  id: string;
+  level: "info" | "success" | "warning" | "error";
+  title: string;
+  detail?: string;
+  timestamp: string;
+  read: boolean;
+  view?: ViewId;
+}

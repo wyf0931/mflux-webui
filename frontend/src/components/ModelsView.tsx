@@ -351,9 +351,7 @@ export function ModelsView() {
                 return (
                   <div
                     key={a.key}
-                    className={`flex flex-col justify-between gap-3.5 rounded-2xl border bg-[var(--bg-surface)] p-4.5 transition-colors ${
-                      a.active ? "border-[var(--accent)]" : "hover:border-[var(--border-strong)]"
-                    }`}
+                    className="flex flex-col justify-between gap-3.5 rounded-2xl border bg-[var(--bg-surface)] p-4.5 transition-colors hover:border-[var(--accent)]"
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
@@ -424,6 +422,33 @@ export function ModelsView() {
                               ? `${formatBytes(dl.bytesDone)} / ${formatBytes(dl.bytesTotal)} (${pct}%)`
                               : formatBytes(dl.bytesDone)}
                           </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {dl?.status === "failed" && (
+                      <div className="space-y-2 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] p-3 text-[11.5px] text-[var(--danger)]">
+                        <p className="break-words leading-relaxed">
+                          下载失败：{dl.error || "网络请求超时或被中断，建议配置代理后重试"}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProxyDraft(proxyUrl);
+                              setProxyOpen(true);
+                            }}
+                            className="rounded-full border border-current px-2.5 py-0.5 text-[11px] font-medium hover:opacity-80"
+                          >
+                            配置网络代理
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => startDownload(a.repoId, "huggingface")}
+                            className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-medium text-white hover:bg-[var(--accent-hover)]"
+                          >
+                            重试下载
+                          </button>
                         </div>
                       </div>
                     )}
@@ -512,7 +537,7 @@ export function ModelsView() {
               return (
                 <div
                   key={group.key}
-                  className="flex flex-col justify-between gap-3.5 rounded-2xl border bg-[var(--bg-surface)] p-4.5 transition-colors hover:border-[var(--border-strong)]"
+                  className="flex flex-col justify-between gap-3.5 rounded-2xl border bg-[var(--bg-surface)] p-4.5 transition-colors hover:border-[var(--accent)]"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
@@ -585,6 +610,33 @@ export function ModelsView() {
                             ? `${formatBytes(dl.bytesDone)} / ${formatBytes(dl.bytesTotal)} (${pct}%)`
                             : dl.status}
                         </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {dl?.status === "failed" && (
+                    <div className="space-y-2 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] p-3 text-[11.5px] text-[var(--danger)]">
+                      <p className="break-words leading-relaxed">
+                        下载失败：{dl.error || "网络请求超时或被中断，建议配置代理后重试"}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProxyDraft(proxyUrl);
+                            setProxyOpen(true);
+                          }}
+                          className="rounded-full border border-current px-2.5 py-0.5 text-[11px] font-medium hover:opacity-80"
+                        >
+                          配置网络代理
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startDownload(m.repoId, m.source)}
+                          className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-medium text-white hover:bg-[var(--accent-hover)]"
+                        >
+                          重试下载
+                        </button>
                       </div>
                     </div>
                   )}

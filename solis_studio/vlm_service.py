@@ -10,7 +10,7 @@ from typing import Any, cast
 
 from .db import get_setting, set_setting
 from .memory_orchestrator import clear_mlx_cache, memory_orchestrator
-from .model_registry import recommended_assistant_repo_id
+from .model_registry import iter_assistant_specs, recommended_assistant_repo_id
 
 DEFAULT_MODEL_ID = "lmstudio-community/Qwen3-VL-8B-Instruct-MLX-4bit"
 MAX_FOCUS_LENGTH = 300
@@ -130,12 +130,26 @@ class VlmService:
         set_setting("active_vlm_model", repo_id)
         return self.model_id
 
-    def is_model_cached(self):
-        """只使用已下载的权重，避免分析时意外拉取数 GB 模型。"""
+    @staticmethod
+    def _is_repo_cached(repo_id: str) -> bool:
         from huggingface_hub import try_to_load_from_cache
 
-        cached = try_to_load_from_cache(self.model_id, "config.json")
+        cached = try_to_load_from_cache(repo_id, "config.json")
         return isinstance(cached, str)
+
+    def is_model_cached(self):
+        """只使用已下载的权重，避免分析时意外拉取数 GB 模型。"""
+        return self._is_repo_cached(self.model_id)
+
+    def _ensure_ready_model(self):
+        """优先使用当前选中的助手；若未下载则自动回退到本机任意已安装的助手，不强绑特定模型。"""
+        if self.is_model_cached():
+            return self.model_id
+        for spec in iter_assistant_specs():
+            if spec.repo_id != self.model_id and self._is_repo_cached(spec.repo_id):
+                self.set_model_id(spec.repo_id)
+                return self.model_id
+        raise ValueError("尚未安装视觉与提示词助手模型，请前往「模型库 → 视觉与提示词助手」自由选择并下载一款后使用")
 
     def _load(self):
         from mlx_vlm import load
@@ -146,8 +160,7 @@ class VlmService:
 
     def describe(self, image_path, focus=""):
         """分析一张本地图片，返回提示词、结构化维度、模型与耗时。"""
-        if not self.is_model_cached():
-            raise ValueError(f"本地未找到视觉模型 {self.model_id}，请先执行 hf download {self.model_id}")
+        self._ensure_ready_model()
         instruction = build_instruction(focus)
         started_at = time.monotonic()
         try:
@@ -183,8 +196,7 @@ class VlmService:
         raw_prompt = (raw_prompt or "").strip()
         if not raw_prompt:
             raise ValueError("请先输入想要扩写的提示词想法")
-        if not self.is_model_cached():
-            raise ValueError(f"本地未找到视觉语言模型 {self.model_id}，请先下载权重")
+        self._ensure_ready_model()
         style_hint = f"目标风格倾向：{style}。" if style.strip() else ""
         instruction = (
             "你是世界顶级的 AI 图像提示词导演。请将用户的简短想法扩写为一段高质量、可直接用于 FLUX/Qwen 图像模型的英文提示词。"

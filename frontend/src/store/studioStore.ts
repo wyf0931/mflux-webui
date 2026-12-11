@@ -12,6 +12,7 @@ import type {
   LoraItem,
   ModelCatalogItem,
   ReferenceImageItem,
+  StudioNotification,
   SystemMemoryStatus,
   ThemeMode,
   ViewId,
@@ -39,7 +40,9 @@ interface StudioState {
   view: ViewId;
   inspectorOpen: boolean;
   queueOpen: boolean;
+  notificationsOpen: boolean;
   commandOpen: boolean;
+  notifications: StudioNotification[];
 
   models: ModelCatalogItem[];
   assistants: AssistantModelItem[];
@@ -67,7 +70,11 @@ interface StudioState {
   setView: (view: ViewId) => void;
   toggleInspector: () => void;
   setQueueOpen: (open: boolean) => void;
+  setNotificationsOpen: (open: boolean) => void;
   setCommandOpen: (open: boolean) => void;
+  pushNotification: (item: Omit<StudioNotification, "id" | "timestamp" | "read">) => void;
+  markAllNotificationsRead: () => void;
+  clearNotifications: () => void;
   showToast: (text: string, type?: "info" | "error" | "success") => void;
   clearToast: () => void;
 
@@ -118,6 +125,25 @@ function applyThemeClass(theme: ThemeMode) {
   }
 }
 
+const loadSavedNotifications = (): StudioNotification[] => {
+  try {
+    const raw = localStorage.getItem("solis.studio.notifications");
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, 80) : [];
+  } catch {
+    return [];
+  }
+};
+
+const persistNotifications = (items: StudioNotification[]) => {
+  try {
+    localStorage.setItem("solis.studio.notifications", JSON.stringify(items.slice(0, 80)));
+  } catch {
+    // ignore
+  }
+};
+
 applyThemeClass(initialTheme);
 
 export const useStudioStore = create<StudioState>((set, get) => ({
@@ -129,7 +155,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   view: "studio",
   inspectorOpen: true,
   queueOpen: false,
+  notificationsOpen: false,
   commandOpen: false,
+  notifications: loadSavedNotifications(),
 
   models: [],
   assistants: [],
@@ -174,14 +202,53 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   },
   setView: (view) => set({ view }),
   toggleInspector: () => set((s) => ({ inspectorOpen: !s.inspectorOpen })),
-  setQueueOpen: (queueOpen) => set({ queueOpen }),
+  setQueueOpen: (queueOpen) => set({ queueOpen, notificationsOpen: queueOpen ? false : get().notificationsOpen }),
+  setNotificationsOpen: (notificationsOpen) =>
+    set((s) => {
+      if (notificationsOpen) {
+        const readAll = s.notifications.map((n) => (n.read ? n : { ...n, read: true }));
+        persistNotifications(readAll);
+        return { notificationsOpen: true, queueOpen: false, notifications: readAll };
+      }
+      return { notificationsOpen: false };
+    }),
   setCommandOpen: (commandOpen) => set({ commandOpen }),
+
+  pushNotification: (item) => {
+    const nextItem: StudioNotification = {
+      ...item,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      timestamp: new Date().toISOString(),
+      read: get().notificationsOpen,
+    };
+    set((s) => {
+      const next = [nextItem, ...s.notifications].slice(0, 80);
+      persistNotifications(next);
+      return { notifications: next };
+    });
+  },
+
+  markAllNotificationsRead: () => {
+    set((s) => {
+      const next = s.notifications.map((n) => ({ ...n, read: true }));
+      persistNotifications(next);
+      return { notifications: next };
+    });
+  },
+
+  clearNotifications: () => {
+    persistNotifications([]);
+    set({ notifications: [] });
+  },
 
   showToast: (text, type = "info") => {
     set({ toast: { text, type } });
+    if (type === "error") {
+      get().pushNotification({ level: "error", title: "操作失败", detail: text });
+    }
     window.setTimeout(() => {
       if (get().toast?.text === text) set({ toast: null });
-    }, 4200);
+    }, 5200);
   },
   clearToast: () => set({ toast: null }),
 
@@ -637,6 +704,12 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             }
           });
           get().showToast(`生成完成（${task.duration ? `${task.duration.toFixed(1)}s` : "已完成"}）`, "success");
+          get().pushNotification({
+            level: "success",
+            title: `图像生成完成（${task.duration ? `${task.duration.toFixed(1)}s` : "已完成"}）`,
+            detail: task.prompt,
+            view: "studio",
+          });
         } catch {
           // ignore
         }
@@ -645,7 +718,14 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         try {
           const task: GenerationTask = JSON.parse((ev as MessageEvent).data);
           upsertTask(task);
-          get().showToast(task.error || "生成失败", "error");
+          const errText = task.error || "生成失败";
+          set({ toast: { text: errText, type: "error" } });
+          get().pushNotification({
+            level: "error",
+            title: "图像生成失败",
+            detail: errText,
+            view: "studio",
+          });
         } catch {
           // ignore
         }
@@ -653,14 +733,35 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       source.addEventListener("download.updated", (ev) => {
         try {
           const dl: DownloadTask = JSON.parse((ev as MessageEvent).data);
+          const prevStatus = get().downloads[dl.taskId]?.status;
           set((s) => ({ downloads: { ...s.downloads, [dl.taskId]: dl } }));
-          if (dl.status === "completed") {
+          if (dl.status === "completed" && prevStatus !== "completed") {
             get().refreshModels();
             get().refreshAssistants();
             get().refreshDisk();
             get().showToast(`模型下载完成：${dl.repoId}`, "success");
-          } else if (dl.status === "failed") {
-            get().showToast(dl.error || "模型下载失败", "error");
+            get().pushNotification({
+              level: "success",
+              title: "模型下载完成",
+              detail: dl.repoId,
+              view: "models",
+            });
+          } else if (dl.status === "failed" && prevStatus !== "failed") {
+            const errMsg = dl.error || "网络连接超时或被中断，建议在模型库配置代理后重试";
+            set({ toast: { text: `下载失败：${dl.repoId}`, type: "error" } });
+            get().pushNotification({
+              level: "error",
+              title: `模型下载失败：${dl.repoId}`,
+              detail: errMsg,
+              view: "models",
+            });
+          } else if (dl.status === "cancelled" && prevStatus !== "cancelled") {
+            get().pushNotification({
+              level: "info",
+              title: "已取消模型下载",
+              detail: dl.repoId,
+              view: "models",
+            });
           }
         } catch {
           // ignore

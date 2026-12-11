@@ -1,6 +1,6 @@
 [package]
 name = "solis-studio-desktop"
-version = "0.2.0"
+version = "0.2.1"
 description = "Solis Studio 的 macOS 原生桌面应用"
 edition = "2021"
 rust-version = "1.85"
