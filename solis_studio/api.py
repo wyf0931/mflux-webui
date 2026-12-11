@@ -38,8 +38,10 @@ from .model_downloader import (
     apply_proxy_setting,
     cache_disk_summary,
     delete_cached_model,
+    detect_macos_system_proxy,
     download_manager,
     save_proxy_setting,
+    test_proxy_connection,
 )
 from .model_registry import (
     catalog_assistants,
@@ -120,7 +122,10 @@ async def system_memory():
 
 @router.get("/system/proxy")
 async def get_proxy():
-    return success({"proxy": apply_proxy_setting()})
+    return success({
+        "proxy": apply_proxy_setting(),
+        "systemProxy": detect_macos_system_proxy(),
+    })
 
 
 @router.post("/system/proxy")
@@ -129,6 +134,17 @@ async def set_proxy(request: Request):
     proxy_url = str(data.get("proxy") or "")
     saved = save_proxy_setting(proxy_url)
     return success({"proxy": saved}, message="代理配置已保存并立即生效" if saved else "已切换为直连模式")
+
+
+@router.post("/system/proxy/test")
+async def test_proxy(request: Request):
+    data = await _read_json_dict(request)
+    proxy_url = str(data.get("proxy") or "")
+    try:
+        result = await asyncio.to_thread(test_proxy_connection, proxy_url)
+        return success(result, message="代理连通性测试通过")
+    except ValueError as exc:
+        return failure(str(exc), code=2206)
 
 
 @router.get("/system/engine")

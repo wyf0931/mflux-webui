@@ -1,7 +1,10 @@
 """模型下载与缓存生命周期管理：通用磁盘增量实时进度/速率/ETA、立即取消、代理配置与缓存清理。"""
 
 import os
+import re
 import shutil
+import subprocess
+import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -20,8 +23,46 @@ from .model_registry import configured_sources, get_assistant_spec, get_model_sp
 PROXY_ENV_KEYS = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy")
 
 
+def detect_macos_system_proxy() -> str:
+    """在 macOS 上通过 scutil --proxy 自动读取当前开启的系统代理地址。"""
+    if sys.platform != "darwin":
+        return ""
+    try:
+        out = subprocess.run(
+            ["scutil", "--proxy"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=2,
+        ).stdout
+    except Exception:
+        return ""
+
+    def _val(key: str) -> str:
+        match = re.search(rf"^\s*{re.escape(key)}\s*:\s*(.+?)\s*$", out, re.MULTILINE)
+        return match.group(1).strip() if match else ""
+
+    if _val("HTTPSEnable") == "1" and _val("HTTPSProxy") and _val("HTTPSPort"):
+        return f"http://{_val('HTTPSProxy')}:{_val('HTTPSPort')}"
+    if _val("HTTPEnable") == "1" and _val("HTTPProxy") and _val("HTTPPort"):
+        return f"http://{_val('HTTPProxy')}:{_val('HTTPPort')}"
+    if _val("SOCKSEnable") == "1" and _val("SOCKSProxy") and _val("SOCKSPort"):
+        return f"socks5://{_val('SOCKSProxy')}:{_val('SOCKSPort')}"
+    return ""
+
+
+def _reset_hf_http_session() -> None:
+    """重置 huggingface_hub 缓存的 HTTP 连接池，确保新代理无需重启即刻生效。"""
+    try:
+        from huggingface_hub.utils._http import close_session
+
+        close_session()
+    except Exception:
+        pass
+
+
 def apply_proxy_setting(proxy_url: str | None = None) -> str:
-    """将用户配置的代理应用到当前进程环境变量，使 huggingface_hub / httpx / modelscope 生效。"""
+    """将用户配置的代理应用到当前进程环境变量，使 huggingface_hub / httpx / modelscope 即时生效。"""
     if proxy_url is None:
         proxy_url = get_setting("download_proxy", "") or ""
     cleaned = proxy_url.strip()
@@ -33,7 +74,42 @@ def apply_proxy_setting(proxy_url: str | None = None) -> str:
     else:
         for key in PROXY_ENV_KEYS:
             os.environ.pop(key, None)
+    _reset_hf_http_session()
     return cleaned
+
+
+def test_proxy_connection(proxy_url: str = "") -> dict:
+    """测试指定代理（或直连）访问 HuggingFace 的连通性与延迟。"""
+    import httpx
+
+    cleaned = (proxy_url or "").strip()
+    if cleaned and "://" not in cleaned:
+        cleaned = f"http://{cleaned}"
+    started = time.monotonic()
+    try:
+        with httpx.Client(
+            proxy=cleaned or None,
+            timeout=6.0,
+            follow_redirects=True,
+            trust_env=False,
+        ) as client:
+            resp = client.head("https://huggingface.co")
+            latency_ms = round((time.monotonic() - started) * 1000)
+            return {
+                "ok": resp.status_code < 500,
+                "statusCode": resp.status_code,
+                "latencyMs": latency_ms,
+                "proxy": cleaned,
+                "target": "huggingface.co",
+            }
+    except httpx.TimeoutException as exc:
+        raise ValueError("连接 HuggingFace 超时（6 秒），请检查代理节点是否可用") from exc
+    except httpx.ConnectError as exc:
+        if cleaned:
+            raise ValueError(f"无法连接到代理 {cleaned}（端口未监听或代理未启动）") from exc
+        raise ValueError(f"直连 HuggingFace 失败：{exc}") from exc
+    except Exception as exc:
+        raise ValueError(f"代理连通性测试失败：{exc}") from exc
 
 
 def save_proxy_setting(proxy_url: str) -> str:

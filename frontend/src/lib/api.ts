@@ -72,9 +72,15 @@ export const api = {
     request<{ status: string; version: string; loadedModels: string[]; memory?: SystemMemoryStatus }>("/api/health"),
   getMemory: () => request<SystemMemoryStatus>("/api/system/memory"),
   getEngineInfo: () => request<EngineInfo>("/api/system/engine"),
-  getProxy: () => request<{ proxy: string }>("/api/system/proxy"),
+  getProxy: () => request<{ proxy: string; systemProxy: string }>("/api/system/proxy"),
   setProxy: (proxy: string) =>
     request<{ proxy: string }>("/api/system/proxy", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ proxy }),
+    }),
+  testProxy: (proxy: string) =>
+    request<{ ok: boolean; statusCode: number; latencyMs: number; target: string }>("/api/system/proxy/test", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ proxy }),

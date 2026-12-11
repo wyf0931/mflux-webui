@@ -3174,6 +3174,7 @@ version = "0.2.0"
 source = { virtual = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "huggingface-hub" },
     { name = "mflux" },
     { name = "mlx-vlm" },
@@ -3193,6 +3194,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115.0" },
+    { name = "httpx", specifier = ">=0.28.0" },
     { name = "huggingface-hub", specifier = ">=0.30.0" },
     { name = "mflux", git = "https://github.com/mflux-community/mflux.git?rev=602b26d242eb7ea9df2a765162a7f35c45c7a143" },
     { name = "mlx-vlm", specifier = "==0.6.3" },

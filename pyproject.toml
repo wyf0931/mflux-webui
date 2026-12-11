@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115.0",
+    "httpx>=0.28.0",
     "huggingface-hub>=0.30.0",
     "mflux==0.22.0",
     "mlx-vlm==0.6.3",

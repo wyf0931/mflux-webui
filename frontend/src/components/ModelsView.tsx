@@ -53,7 +53,10 @@ export function ModelsView() {
   const [engineInfo, setEngineInfo] = useState<EngineInfo | null>(null);
   const [proxyOpen, setProxyOpen] = useState(false);
   const [proxyUrl, setProxyUrl] = useState("");
+  const [systemProxy, setSystemProxy] = useState("");
   const [proxyDraft, setProxyDraft] = useState("");
+  const [testingProxy, setTestingProxy] = useState(false);
+  const [proxyTestResult, setProxyTestResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [customOpen, setCustomOpen] = useState(false);
   const [customRepo, setCustomRepo] = useState("");
   const [customName, setCustomName] = useState("");
@@ -63,9 +66,36 @@ export function ModelsView() {
     api.getEngineInfo().then(setEngineInfo).catch(() => {});
     api.getProxy().then((res) => {
       setProxyUrl(res.proxy || "");
+      setSystemProxy(res.systemProxy || "");
       setProxyDraft(res.proxy || "");
     }).catch(() => {});
   }, []);
+
+  const openProxyDialog = () => {
+    setProxyDraft(proxyUrl);
+    setProxyTestResult(null);
+    setProxyOpen(true);
+    api.getProxy().then((res) => setSystemProxy(res.systemProxy || "")).catch(() => {});
+  };
+
+  const handleTestProxy = async () => {
+    setTestingProxy(true);
+    setProxyTestResult(null);
+    try {
+      const res = await api.testProxy(proxyDraft);
+      setProxyTestResult({
+        ok: true,
+        text: `连通正常 · 访问 ${res.target} 延迟 ${res.latencyMs} ms`,
+      });
+    } catch (err) {
+      setProxyTestResult({
+        ok: false,
+        text: err instanceof Error ? err.message : "连通性测试失败",
+      });
+    } finally {
+      setTestingProxy(false);
+    }
+  };
 
   const handleSaveProxy = async (value: string) => {
     try {
@@ -194,10 +224,7 @@ export function ModelsView() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setProxyDraft(proxyUrl);
-                setProxyOpen(true);
-              }}
+              onClick={openProxyDialog}
               className="flex h-8 items-center gap-1.5 rounded-full border bg-[var(--bg-elevated)] px-3.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               <Globe className="h-3.5 w-3.5" />
@@ -718,15 +745,37 @@ export function ModelsView() {
             </div>
 
             <div className="space-y-2.5">
+              {systemProxy && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border bg-[var(--bg-canvas)] px-3 py-2 text-[11.5px]">
+                  <span className="truncate text-[var(--text-secondary)]">
+                    检测到 macOS 系统代理：<strong className="font-mono text-[var(--text-primary)]">{systemProxy}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProxyDraft(systemProxy);
+                      setProxyTestResult(null);
+                    }}
+                    className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent)] hover:opacity-85"
+                  >
+                    一键填入
+                  </button>
+                </div>
+              )}
+
               <input
                 type="text"
                 value={proxyDraft}
-                onChange={(e) => setProxyDraft(e.target.value)}
-                placeholder="例如：http://127.0.0.1:7890 或 socks5://127.0.0.1:7891"
+                onChange={(e) => {
+                  setProxyDraft(e.target.value);
+                  setProxyTestResult(null);
+                }}
+                placeholder="例如：http://127.0.0.1:7897 或 socks5://127.0.0.1:7897"
                 className="h-9 w-full rounded-xl border bg-[var(--bg-elevated)] px-3 text-[12.5px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
               />
               <div className="flex flex-wrap gap-1.5">
                 {[
+                  { label: "Clash Verge (7897)", value: "http://127.0.0.1:7897" },
                   { label: "Clash (7890)", value: "http://127.0.0.1:7890" },
                   { label: "Surge (6152)", value: "http://127.0.0.1:6152" },
                   { label: "V2Ray (1087)", value: "http://127.0.0.1:1087" },
@@ -735,26 +784,52 @@ export function ModelsView() {
                   <button
                     key={preset.label}
                     type="button"
-                    onClick={() => setProxyDraft(preset.value)}
+                    onClick={() => {
+                      setProxyDraft(preset.value);
+                      setProxyTestResult(null);
+                    }}
                     className="rounded-full border bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                   >
                     {preset.label}
                   </button>
                 ))}
               </div>
+
+              {proxyTestResult && (
+                <div
+                  style={
+                    proxyTestResult.ok
+                      ? { backgroundColor: "var(--success-bg)", color: "var(--success)" }
+                      : { backgroundColor: "var(--danger-bg)", color: "var(--danger)" }
+                  }
+                  className="rounded-xl px-3 py-2 text-[11.5px] font-medium"
+                >
+                  {proxyTestResult.ok ? `✓ ${proxyTestResult.text}` : `✕ ${proxyTestResult.text}`}
+                </div>
+              )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-1">
-              <Dialog.Close className="h-8 rounded-full border px-4 text-[12px] text-[var(--text-secondary)]">
-                取消
-              </Dialog.Close>
+            <div className="flex items-center justify-between gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => handleSaveProxy(proxyDraft)}
-                className="h-8 rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-white hover:bg-[var(--accent-hover)]"
+                disabled={testingProxy}
+                onClick={handleTestProxy}
+                className="h-8 rounded-full border px-3.5 text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-50"
               >
-                保存配置
+                {testingProxy ? "测试中…" : "测试连通性"}
               </button>
+              <div className="flex items-center gap-2">
+                <Dialog.Close className="h-8 rounded-full border px-4 text-[12px] text-[var(--text-secondary)]">
+                  取消
+                </Dialog.Close>
+                <button
+                  type="button"
+                  onClick={() => handleSaveProxy(proxyDraft)}
+                  className="h-8 rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-white hover:bg-[var(--accent-hover)]"
+                >
+                  保存配置
+                </button>
+              </div>
             </div>
           </Dialog.Content>
         </Dialog.Portal>
