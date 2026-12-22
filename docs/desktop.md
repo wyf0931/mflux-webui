@@ -61,7 +61,7 @@ sysctl vm.swapusage
 
 ## 本机开发与打包
 
-构建环境需要 Apple Silicon Mac、macOS 14+、Xcode Command Line Tools、Rust、Python 3.11+、uv、Node.js 22 和 npm。继续使用 npm，沿用现有 `package-lock.json`；Bun 不作为额外依赖。
+构建环境需要 Apple Silicon Mac、macOS 14+、Xcode Command Line Tools、Rust、Python 3.11+、uv、Node.js 24 和 npm。继续使用 npm，沿用现有 `package-lock.json`；Bun 不作为额外依赖。
 
 ```bash
 uv sync --locked --group desktop
