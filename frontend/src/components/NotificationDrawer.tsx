@@ -1,6 +1,7 @@
 import { AlertCircle, Bell, CheckCheck, CheckCircle2, Info, Trash2, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { formatDateTime } from "../lib/format";
+import { useDrawerDismiss } from "../lib/useDrawerDismiss";
 import { useStudioStore } from "../store/studioStore";
 
 export function NotificationDrawer() {
@@ -13,18 +14,23 @@ export function NotificationDrawer() {
     setView,
   } = useStudioStore();
   const [filter, setFilter] = useState<"all" | "error">("all");
+  const drawerRef = useRef<HTMLElement>(null);
 
   const items = useMemo(
     () => (filter === "error" ? notifications.filter((n) => n.level === "error") : notifications),
     [notifications, filter]
   );
 
+  useDrawerDismiss(drawerRef, notificationsOpen, () => setNotificationsOpen(false));
+
   if (!notificationsOpen) return null;
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/35" onClick={() => setNotificationsOpen(false)} />
-      <aside className="fixed top-10 right-0 bottom-0 z-50 flex w-[400px] max-w-[92vw] flex-col border-l bg-[var(--bg-surface)] shadow-2xl">
+      <aside
+        ref={drawerRef}
+        className="fixed top-10 right-0 bottom-0 z-50 flex w-[400px] max-w-[92vw] flex-col border-l bg-[var(--bg-surface)] shadow-2xl"
+      >
         <div className="flex items-center justify-between border-b px-4 py-3">
           <div className="flex items-center gap-2">
             <Bell className="h-4 w-4 text-[var(--accent)]" />

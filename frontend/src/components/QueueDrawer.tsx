@@ -1,14 +1,18 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { AlertCircle, CheckCircle2, Clock, FileText, Loader2, X, XCircle } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../lib/api";
 import { formatDateTime, formatDuration } from "../lib/format";
+import { useDrawerDismiss } from "../lib/useDrawerDismiss";
 import { useStudioStore } from "../store/studioStore";
 import type { GenerationTask } from "../types";
 
 export function QueueDrawer() {
   const { queueOpen, setQueueOpen, tasks, cancelTask } = useStudioStore();
   const [logModal, setLogModal] = useState<{ taskId: string; text: string } | null>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+
+  useDrawerDismiss(drawerRef, queueOpen, () => setQueueOpen(false));
 
   if (!queueOpen) return null;
 
@@ -23,11 +27,10 @@ export function QueueDrawer() {
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-40 bg-black/35"
-        onClick={() => setQueueOpen(false)}
-      />
-      <aside className="fixed top-10 right-0 bottom-0 z-50 flex w-[380px] flex-col border-l bg-[var(--bg-surface)] shadow-2xl">
+      <aside
+        ref={drawerRef}
+        className="fixed top-10 right-0 bottom-0 z-50 flex w-[380px] flex-col border-l bg-[var(--bg-surface)] shadow-2xl"
+      >
         <div className="flex items-center justify-between border-b px-4 py-3">
           <div>
             <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">创作队列</h2>

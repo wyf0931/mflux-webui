@@ -205,6 +205,8 @@ export function Titlebar() {
 
         <button
           type="button"
+          data-drawer-toggle
+          aria-expanded={queueOpen}
           onClick={() => setQueueOpen(!queueOpen)}
           className={`flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium transition-colors ${
             queueOpen || activeCount > 0
@@ -227,6 +229,8 @@ export function Titlebar() {
 
         <button
           type="button"
+          data-drawer-toggle
+          aria-expanded={notificationsOpen}
           onClick={() => setNotificationsOpen(!notificationsOpen)}
           title="消息中心"
           className={`relative flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
