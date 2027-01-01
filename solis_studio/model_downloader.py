@@ -7,9 +7,9 @@ import subprocess
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from threading import Event, Lock
+from threading import Event, Lock, Thread
+from uuid import uuid4
 
 from huggingface_hub import HfApi, hf_hub_download
 from huggingface_hub.constants import HF_HUB_CACHE
@@ -179,19 +179,31 @@ class _DownloadCancelledError(RuntimeError):
     pass
 
 
+class _ThreadRunner:
+    """每次下载运行在独立线程中，避免阻塞中的下载卡住其他任务。"""
+
+    def submit(self, fn, *args, **kwargs):
+        thread = Thread(target=fn, args=args, kwargs=kwargs, daemon=True, name="model-download")
+        thread.start()
+        return thread
+
+
 class ModelDownloadManager:
     def __init__(self):
         self._tasks = {}
         self._cancel_events = {}
+        self._run_ids = {}
         self._lock = Lock()
-        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="model-download")
+        self._executor = _ThreadRunner()
 
     @staticmethod
     def _task_key(source, repo_id):
         return f"{source}:{repo_id}"
 
-    def _set(self, task_key, **updates):
+    def _set(self, task_key, run_id=None, **updates):
         with self._lock:
+            if run_id is not None and self._run_ids.get(task_key) != run_id:
+                return
             updated = {**self._tasks.get(task_key, {}), **updates}
             self._tasks[task_key] = updated
         event_bus.publish("download.updated", updated)
@@ -237,22 +249,35 @@ class ModelDownloadManager:
                 "etaSeconds": None,
                 "error": None,
             }
+            run_id = uuid4().hex
             self._tasks[task_key] = task
             self._cancel_events[task_key] = cancel_event
-        self._executor.submit(self._download, task_key, repo_id, source, cancel_event, estimated_bytes)
+            self._run_ids[task_key] = run_id
+        self._executor.submit(self._download, task_key, repo_id, source, cancel_event, estimated_bytes, run_id)
         return task
 
     def cancel(self, repo_id, source="huggingface"):
         task_key = self._task_key(source, repo_id)
         with self._lock:
             task = self._tasks.get(task_key)
-            event = self._cancel_events.get(task_key)
-            if not task or not event or task["status"] not in {"queued", "downloading"}:
+            if not task:
                 raise ValueError("没有可取消的下载任务")
-            event.set()
-        self._set(task_key, status="cancelling")
+            if task["status"] not in {"queued", "downloading", "cancelling"}:
+                return task
+            event = self._cancel_events.get(task_key)
+            if event:
+                event.set()
+            # 使正在进行的尝试失效：阻塞中的下载稍后返回时，其状态更新会被忽略，不会覆盖新任务。
+            self._run_ids.pop(task_key, None)
+            updated = {**task, "status": "cancelled", "currentFile": None, "speedBps": 0, "etaSeconds": None}
+            self._tasks[task_key] = updated
+        event_bus.publish("download.updated", updated)
+        return updated
 
-    def _download(self, task_key, repo_id, source, cancel_event, estimated_bytes=0):
+    def _download(self, task_key, repo_id, source, cancel_event, estimated_bytes=0, run_id=None):
+        def emit(**updates):
+            self._set(task_key, run_id=run_id, **updates)
+
         apply_proxy_setting()
         started_at = time.monotonic()
         stop_monitor = Event()
@@ -280,8 +305,7 @@ class ModelDownloadManager:
                 remaining = max(0, total_target - done_display) if total_target > 0 else 0
                 eta = int(remaining / smooth_speed) if smooth_speed > 1024 and remaining > 0 else None
                 if cur_bytes > 0:
-                    self._set(
-                        task_key,
+                    emit(
                         bytesDone=done_display,
                         bytesTotal=total_target,
                         speedBps=int(smooth_speed),
@@ -304,8 +328,7 @@ class ModelDownloadManager:
                     if attempt >= max_retries or cancel_event.is_set():
                         raise
                     wait_sec = 2 * (2 ** (attempt - 1))
-                    self._set(
-                        task_key,
+                    emit(
                         currentFile=f"网络中断，{wait_sec}s 后自动续传重试 ({attempt}/{max_retries - 1})：{label}",
                         speedBps=0,
                     )
@@ -319,12 +342,12 @@ class ModelDownloadManager:
         monitor_thread.start()
         try:
             if source == "modelscope":
-                self._set(task_key, status="downloading", currentFile="正在从 ModelScope 拉取模型快照…")
+                emit( status="downloading", currentFile="正在从 ModelScope 拉取模型快照…")
                 from modelscope.hub.snapshot_download import snapshot_download
 
                 _with_retry("ModelScope 快照", lambda: snapshot_download(repo_id))
             else:
-                self._set(task_key, status="downloading", currentFile="正在获取仓库文件清单…")
+                emit( status="downloading", currentFile="正在获取仓库文件清单…")
                 info = _with_retry(
                     "文件清单",
                     lambda: HfApi().model_info(repo_id, files_metadata=True, timeout=20),
@@ -332,13 +355,13 @@ class ModelDownloadManager:
                 files = [file for file in (info.siblings or []) if file.rfilename]
                 total = sum(file.size or 0 for file in files) or estimated_bytes
                 total_box[0] = total
-                self._set(task_key, status="downloading", filesTotal=len(files), bytesTotal=total)
+                emit( status="downloading", filesTotal=len(files), bytesTotal=total)
                 completed_bytes = 0
 
                 for index, file in enumerate(files, start=1):
                     if cancel_event.is_set():
                         raise _DownloadCancelledError()
-                    self._set(task_key, currentFile=file.rfilename)
+                    emit( currentFile=file.rfilename)
                     # hf_hub_download 原生基于 .incomplete 块断点续传；中断后自动重试不重头下载。
                     _with_retry(
                         file.rfilename,
@@ -349,15 +372,13 @@ class ModelDownloadManager:
                     speed = int(completed_bytes / elapsed)
                     remaining = max(0, total - completed_bytes) if total else 0
                     eta = int(remaining / speed) if speed > 0 and remaining > 0 else None
-                    self._set(
-                        task_key,
+                    emit(
                         filesDone=index,
                         bytesDone=max(completed_bytes, _dir_size(target_cache) if total == 0 else min(total, max(completed_bytes, _dir_size(target_cache)))),
                         speedBps=speed,
                         etaSeconds=eta,
                     )
-            self._set(
-                task_key,
+            emit(
                 status="completed",
                 currentFile=None,
                 bytesDone=total_box[0],
@@ -365,9 +386,9 @@ class ModelDownloadManager:
                 etaSeconds=0,
             )
         except _DownloadCancelledError:
-            self._set(task_key, status="cancelled", currentFile=None, speedBps=0, etaSeconds=None)
+            emit( status="cancelled", currentFile=None, speedBps=0, etaSeconds=None)
         except Exception as exc:
-            self._set(task_key, status="failed", currentFile=None, speedBps=0, etaSeconds=None, error=str(exc))
+            emit( status="failed", currentFile=None, speedBps=0, etaSeconds=None, error=str(exc))
         finally:
             stop_monitor.set()
 
