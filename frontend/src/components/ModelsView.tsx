@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, desktop, isTauriDesktop } from "../lib/api";
 import { formatBytes, formatDuration } from "../lib/format";
 import { useStudioStore } from "../store/studioStore";
-import type { EngineInfo, MemoryFit, ModelCatalogItem } from "../types";
+import type { DownloadTask, EngineInfo, MemoryFit, ModelCatalogItem } from "../types";
 
 type CatalogCategory = "image" | "assistant";
 type ModelTab = "all" | "installed" | "available";
@@ -24,6 +24,10 @@ const FIT_BADGE: Record<MemoryFit, { label: string; style: React.CSSProperties }
     style: { backgroundColor: "var(--danger-bg)", color: "var(--danger)" },
   },
 };
+
+function downloadActionLabel(dl: DownloadTask | undefined, fallback: string): string {
+  return dl && dl.bytesDone > 0 ? "继续下载" : fallback;
+}
 
 interface GroupedModel {
   key: string;
@@ -453,6 +457,14 @@ export function ModelsView() {
                       </div>
                     )}
 
+                    {dl?.status === "cancelled" && (
+                      <div className="rounded-xl border bg-[var(--bg-canvas)] px-3 py-2 text-[11.5px] text-[var(--text-secondary)]">
+                        {dl.bytesDone > 0
+                          ? "下载已取消。点击「继续下载」可从中断处恢复。"
+                          : "下载已取消。"}
+                      </div>
+                    )}
+
                     {dl?.status === "failed" && (
                       <div className="space-y-2 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] p-3 text-[11.5px] text-[var(--danger)]">
                         <p className="break-words leading-relaxed">
@@ -523,11 +535,12 @@ export function ModelsView() {
                       ) : isDownloading ? (
                         <button
                           type="button"
+                          disabled={dl?.status === "cancelling"}
                           onClick={() => cancelDownload(a.repoId, "huggingface")}
-                          className="flex h-8 items-center gap-1 rounded-full border px-3 text-[11.5px] font-medium text-[var(--danger)] hover:bg-[var(--danger-bg)]"
+                          className="flex h-8 items-center gap-1 rounded-full border px-3 text-[11.5px] font-medium text-[var(--danger)] hover:bg-[var(--danger-bg)] disabled:opacity-50"
                         >
                           <X className="h-3.5 w-3.5" />
-                          <span>取消下载</span>
+                          <span>{dl?.status === "cancelling" ? "取消中…" : "取消下载"}</span>
                         </button>
                       ) : (
                         <button
@@ -536,7 +549,7 @@ export function ModelsView() {
                           className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--accent-hover)]"
                         >
                           <Download className="h-3.5 w-3.5" />
-                          <span>{dl && dl.bytesDone > 0 ? "继续下载" : "下载助手"}</span>
+                          <span>{downloadActionLabel(dl, "下载助手")}</span>
                         </button>
                       )}
                     </div>
@@ -641,6 +654,14 @@ export function ModelsView() {
                     </div>
                   )}
 
+                  {dl?.status === "cancelled" && (
+                    <div className="rounded-xl border bg-[var(--bg-canvas)] px-3 py-2 text-[11.5px] text-[var(--text-secondary)]">
+                      {dl.bytesDone > 0
+                        ? "下载已取消。点击「继续下载」可从中断处恢复。"
+                        : "下载已取消。"}
+                    </div>
+                  )}
+
                   {dl?.status === "failed" && (
                     <div className="space-y-2 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] p-3 text-[11.5px] text-[var(--danger)]">
                       <p className="break-words leading-relaxed">
@@ -701,11 +722,12 @@ export function ModelsView() {
                     ) : isDownloading ? (
                       <button
                         type="button"
+                        disabled={dl?.status === "cancelling"}
                         onClick={() => cancelDownload(m.repoId, m.source)}
-                        className="flex h-8 items-center gap-1 rounded-full border px-3 text-[11.5px] font-medium text-[var(--danger)] hover:bg-[var(--danger-bg)]"
+                        className="flex h-8 items-center gap-1 rounded-full border px-3 text-[11.5px] font-medium text-[var(--danger)] hover:bg-[var(--danger-bg)] disabled:opacity-50"
                       >
                         <X className="h-3.5 w-3.5" />
-                        <span>取消下载</span>
+                        <span>{dl?.status === "cancelling" ? "取消中…" : "取消下载"}</span>
                       </button>
                     ) : (
                       <button
@@ -714,7 +736,7 @@ export function ModelsView() {
                         className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--accent-hover)]"
                       >
                         <Download className="h-3.5 w-3.5" />
-                        <span>{dl && dl.bytesDone > 0 ? "继续下载" : "下载模型"}</span>
+                        <span>{downloadActionLabel(dl, "下载模型")}</span>
                       </button>
                     )}
                   </div>
