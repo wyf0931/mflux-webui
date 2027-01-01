@@ -73,8 +73,8 @@
       "quantization": "4-bit",
       "sizeGB": 1.4,
       "minRamGB": 16,
-      "tier": "16 GB 极速推荐",
-      "tagline": "超轻量极速推理，支持 AI 提示词扩写与图生文，可与生图模型轻松同驻内存",
+      "tier": "Recomendado para 16 GB · rápido",
+      "tagline": "Inferencia ultrarrápida y ligera; amplía prompts con IA y describe imágenes, y convive con el modelo de imagen en memoria",
       "huggingface": "LiquidAI/LFM3-VL-2B-MLX-4bit"
     },
     {
@@ -84,8 +84,8 @@
       "quantization": "8-bit",
       "sizeGB": 2.5,
       "minRamGB": 24,
-      "tier": "24 GB 均衡推荐",
-      "tagline": "LiquidAI 官方 8-bit 高精度量化，细腻润色提示词并保留原生分辨率视觉理解",
+      "tier": "Recomendado para 24 GB · equilibrado",
+      "tagline": "Cuantización 8 bits oficial de LiquidAI: pule prompts con matiz y mantiene la comprensión visual a resolución nativa",
       "huggingface": "LiquidAI/LFM3-VL-2B-MLX-8bit"
     },
     {
@@ -95,8 +95,8 @@
       "quantization": "4-bit",
       "sizeGB": 2.8,
       "minRamGB": 24,
-      "tier": "32 GB 进阶推荐",
-      "tagline": "中文语境理解极强，擅长将简短中文想法扩写为专业摄影/艺术英文提示词",
+      "tier": "Recomendado para 32 GB · avanzado",
+      "tagline": "Muy buena comprensión de matices; convierte ideas breves en prompts profesionales de fotografía/arte en inglés",
       "huggingface": "mlx-community/Qwen3-VL-4B-Instruct-4bit"
     },
     {
@@ -106,8 +106,8 @@
       "quantization": "8-bit",
       "sizeGB": 4.9,
       "minRamGB": 36,
-      "tier": "36 GB+ 高精度",
-      "tagline": "4B 高比特极低量化损失，画面构图、光线与材质细节拆解更准确",
+      "tier": "36 GB+ · alta precisión",
+      "tagline": "4B con alta precisión y mínima pérdida: desglosa mejor composición, luz y materiales",
       "huggingface": "mlx-community/Qwen3-VL-4B-Instruct-8bit"
     },
     {
@@ -117,8 +117,8 @@
       "quantization": "4-bit",
       "sizeGB": 5.4,
       "minRamGB": 48,
-      "tier": "48 GB+ 旗舰推荐",
-      "tagline": "旗舰级视觉语言大模型，顶级图像反推精度与导演级提示词润色",
+      "tier": "Recomendado para 48 GB+ · gama alta",
+      "tagline": "Modelo visual de gama alta: máxima precisión al describir imágenes y pulido de prompts de nivel director",
       "huggingface": "lmstudio-community/Qwen3-VL-8B-Instruct-MLX-4bit"
     }
   ]

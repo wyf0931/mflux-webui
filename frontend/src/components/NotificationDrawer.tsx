@@ -35,8 +35,8 @@ export function NotificationDrawer() {
           <div className="flex items-center gap-2">
             <Bell className="h-4 w-4 text-[var(--accent)]" />
             <div>
-              <h2 className="text-[13.5px] font-semibold text-[var(--text-primary)]">消息中心</h2>
-              <p className="text-[11px] text-[var(--text-muted)]">汇总生图、下载与引擎等异步事件结果</p>
+              <h2 className="text-[13.5px] font-semibold text-[var(--text-primary)]">Centro de mensajes</h2>
+              <p className="text-[11px] text-[var(--text-muted)]">Resumen de eventos asíncronos: generación, descargas, motor…</p>
             </div>
           </div>
           <button
@@ -52,8 +52,8 @@ export function NotificationDrawer() {
           <div className="flex items-center gap-1">
             {(
               [
-                ["all", `全部 (${notifications.length})`],
-                ["error", `异常 (${notifications.filter((n) => n.level === "error").length})`],
+                ["all", `Todo (${notifications.length})`],
+                ["error", `Errores (${notifications.filter((n) => n.level === "error").length})`],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -74,20 +74,20 @@ export function NotificationDrawer() {
             <button
               type="button"
               onClick={markAllNotificationsRead}
-              title="全部标为已读"
+              title="Marcar todo como leído"
               className="flex h-6 items-center gap-1 rounded-full px-2 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
               <CheckCheck className="h-3 w-3" />
-              <span>已读</span>
+              <span>Leído</span>
             </button>
             <button
               type="button"
               onClick={clearNotifications}
-              title="清空所有消息"
+              title="Borrar todos los mensajes"
               className="flex h-6 items-center gap-1 rounded-full px-2 text-[11px] text-[var(--text-muted)] hover:text-[var(--danger)]"
             >
               <Trash2 className="h-3 w-3" />
-              <span>清空</span>
+              <span>Vaciar</span>
             </button>
           </div>
         </div>
@@ -95,7 +95,7 @@ export function NotificationDrawer() {
         <div className="flex-1 space-y-2 overflow-y-auto p-3">
           {items.length === 0 ? (
             <div className="py-16 text-center text-[12px] text-[var(--text-muted)]">
-              {filter === "error" ? "暂无异常消息" : "暂无系统消息"}
+              {filter === "error" ? "No hay errores" : "No hay mensajes del sistema"}
             </div>
           ) : (
             items.map((item) => (
@@ -131,7 +131,7 @@ export function NotificationDrawer() {
                 )}
                 <div className="flex items-center justify-between pl-5.5 text-[10.5px] tabular-nums text-[var(--text-muted)]">
                   <span>{formatDateTime(item.timestamp)}</span>
-                  {item.view && <span className="text-[var(--accent)]">点击前往 →</span>}
+                  {item.view && <span className="text-[var(--accent)]">Ir →</span>}
                 </div>
               </div>
             ))

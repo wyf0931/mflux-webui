@@ -27,9 +27,9 @@ class ModelDownloadManagerTest(unittest.TestCase):
 
     def test_rejects_download_when_disk_is_full(self):
         with patch("solis_studio.disk_space.free_bytes", return_value=1024**3), \
-                self.assertRaisesRegex(Exception, "磁盘空间不足"):
+                self.assertRaisesRegex(Exception, "Espacio en disco insuficiente"):
             self.manager.start(MODEL_ID)
 
     def test_rejects_unrelated_or_unknown_model(self):
-        with self.assertRaisesRegex(ValueError, "仅支持"):
+        with self.assertRaisesRegex(ValueError, "Solo se admiten"):
             self.manager.start("mlx-community/Qwen3.8-27B-4bit")

@@ -68,7 +68,7 @@ export function GalleryView() {
                     : "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 }`}
               >
-                {key === "all" ? `全部 (${history.length})` : modelLabels.get(key) || key}
+                {key === "all" ? `Todo (${history.length})` : modelLabels.get(key) || key}
               </button>
             );
           })}
@@ -82,7 +82,7 @@ export function GalleryView() {
             }`}
           >
             <Heart className={`h-3 w-3 ${favoriteOnly ? "fill-current" : ""}`} />
-            <span>仅收藏</span>
+            <span>Solo favoritos</span>
           </button>
         </div>
 
@@ -92,7 +92,7 @@ export function GalleryView() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索提示词、风格或模型…"
+            placeholder="Buscar prompt, estilo o modelo…"
             className="h-8 w-full rounded-full border bg-[var(--bg-elevated)] pr-3.5 pl-8 text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
           />
         </div>
@@ -101,8 +101,8 @@ export function GalleryView() {
       <div className="flex-1 overflow-y-auto p-5">
         {displayed.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-[var(--text-muted)]">
-            <p className="text-[14px] font-medium text-[var(--text-secondary)]">暂无匹配作品</p>
-            <p className="mt-1 text-[12px]">在工作台创作后，所有作品将自动归档于此</p>
+            <p className="text-[14px] font-medium text-[var(--text-secondary)]">No hay imágenes que coincidan</p>
+            <p className="mt-1 text-[12px]">Lo que crees en el estudio se archivará aquí automáticamente</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
@@ -126,7 +126,7 @@ export function GalleryView() {
                   <button
                     type="button"
                     onClick={() => toggleFavorite(item.timestamp, !item.favorite)}
-                    title={item.favorite ? "取消收藏" : "收藏"}
+                    title={item.favorite ? "Quitar de favoritos" : "Añadir a favoritos"}
                     className={`absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 backdrop-blur-xs transition-opacity ${
                       item.favorite ? "text-rose-500 opacity-100" : "text-white opacity-0 group-hover:opacity-100"
                     }`}
@@ -137,7 +137,7 @@ export function GalleryView() {
                     <button
                       type="button"
                       onClick={() => reuseFromHistory(item)}
-                      title="复用参数"
+                      title="Reutilizar parámetros"
                       className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/75 text-white hover:bg-[var(--accent)]"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
@@ -146,9 +146,9 @@ export function GalleryView() {
                       type="button"
                       onClick={() => {
                         copyToClipboard(item.prompt);
-                        showToast("已复制提示词", "success");
+                        showToast("Prompt copiado", "success");
                       }}
-                      title="复制提示词"
+                      title="Copiar prompt"
                       className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/75 text-white hover:bg-black"
                     >
                       <Copy className="h-3.5 w-3.5" />
@@ -156,7 +156,7 @@ export function GalleryView() {
                     <button
                       type="button"
                       onClick={() => setPendingDelete(item)}
-                      title="删除"
+                      title="Eliminar"
                       className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/75 text-white hover:bg-[var(--danger)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -192,7 +192,7 @@ export function GalleryView() {
                     <p className="text-[11px] tabular-nums text-[var(--text-muted)]">
                       {formatTimestamp(preview.timestamp)} · {preview.width}×{preview.height} ·{" "}
                       {formatDuration(preview.duration)}
-                      {preview.metadata?.seed != null ? ` · Seed ${preview.metadata.seed}` : ""}
+                      {preview.metadata?.seed != null ? ` · Semilla ${preview.metadata.seed}` : ""}
                     </p>
                   </div>
                   <Dialog.Close className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">
@@ -217,7 +217,7 @@ export function GalleryView() {
                       className="flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
-                      <span>打开原图</span>
+                      <span>Abrir original</span>
                     </button>
                     <button
                       type="button"
@@ -228,7 +228,7 @@ export function GalleryView() {
                       className="flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 text-[12px] font-medium text-white hover:bg-[var(--accent-hover)]"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
-                      <span>发送至工作台</span>
+                      <span>Enviar al estudio</span>
                     </button>
                   </div>
                 </div>

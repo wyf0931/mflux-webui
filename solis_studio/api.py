@@ -94,7 +94,7 @@ async def _save_upload(upload_file, images_dir: Path):
     filename = getattr(upload_file, "filename", "") or ""
     suffix = Path(filename).suffix.lower()
     if suffix not in ALLOWED_IMAGE_SUFFIXES:
-        return None, "参考图仅支持 PNG、JPG、JPEG 或 WebP"
+        return None, "Las imágenes de referencia solo pueden ser PNG, JPG, JPEG o WebP"
     uploads_dir = images_dir.parent / "uploads"
     uploads_dir.mkdir(parents=True, exist_ok=True)
     path = uploads_dir / f"{uuid4().hex}{suffix}"
@@ -133,7 +133,7 @@ async def set_proxy(request: Request):
     data = await _read_json_dict(request)
     proxy_url = str(data.get("proxy") or "")
     saved = save_proxy_setting(proxy_url)
-    return success({"proxy": saved}, message="代理配置已保存并立即生效" if saved else "已切换为直连模式")
+    return success({"proxy": saved}, message="Proxy guardado y aplicado al instante" if saved else "Modo directo activado")
 
 
 @router.post("/system/proxy/test")
@@ -142,7 +142,7 @@ async def test_proxy(request: Request):
     proxy_url = str(data.get("proxy") or "")
     try:
         result = await asyncio.to_thread(test_proxy_connection, proxy_url)
-        return success(result, message="代理连通性测试通过")
+        return success(result, message="Prueba de conexión del proxy superada")
     except ValueError as exc:
         return failure(str(exc), code=2206)
 
@@ -154,19 +154,19 @@ async def system_engine():
         try:
             return importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
-            return "未安装"
+            return "No instalado"
 
     return success({
         "appVersion": "0.2.0",
         "python": platform.python_version(),
         "platform": f"macOS {platform.mac_ver()[0]} ({platform.machine()})" if sys.platform == "darwin" else platform.platform(),
         "packages": [
-            {"name": "mflux", "version": _pkg_version("mflux"), "role": "图像生成引擎"},
-            {"name": "mlx", "version": _pkg_version("mlx"), "role": "Apple Silicon 张量计算框架"},
-            {"name": "mlx-metal", "version": _pkg_version("mlx-metal"), "role": "Metal GPU 加速后端"},
-            {"name": "mlx-vlm", "version": _pkg_version("mlx-vlm"), "role": "本地视觉语言与提示词扩写"},
-            {"name": "transformers", "version": _pkg_version("transformers"), "role": "分词器与模型配置"},
-            {"name": "huggingface-hub", "version": _pkg_version("huggingface-hub"), "role": "模型仓库下载引擎"},
+            {"name": "mflux", "version": _pkg_version("mflux"), "role": "Motor de generación de imágenes"},
+            {"name": "mlx", "version": _pkg_version("mlx"), "role": "Framework de tensores para Apple Silicon"},
+            {"name": "mlx-metal", "version": _pkg_version("mlx-metal"), "role": "Backend de aceleración GPU Metal"},
+            {"name": "mlx-vlm", "version": _pkg_version("mlx-vlm"), "role": "Modelo visual local y ampliación de prompts"},
+            {"name": "transformers", "version": _pkg_version("transformers"), "role": "Tokenizadores y configuración de modelos"},
+            {"name": "huggingface-hub", "version": _pkg_version("huggingface-hub"), "role": "Descarga de repositorios de modelos"},
         ],
         "pythonExecutable": sys.executable,
     })
@@ -175,7 +175,7 @@ async def system_engine():
 @router.post("/system/unload")
 async def unload_models():
     snapshot = memory_orchestrator.unload_all()
-    return success(snapshot, message="已释放全部模型统一内存缓存")
+    return success(snapshot, message="Memoria unificada de todos los modelos liberada")
 
 
 @router.get("/events")
@@ -229,11 +229,11 @@ async def remove_model_cache(request: Request):
     source = str(data.get("source") or "huggingface").strip()
     try:
         freed = delete_cached_model(repo_id, source=source)
-        return success({"repoId": repo_id, "freedBytes": freed}, message="模型缓存已清理")
+        return success({"repoId": repo_id, "freedBytes": freed}, message="Caché de modelos eliminada")
     except ValueError as exc:
         return failure(str(exc), code=2203)
     except OSError as exc:
-        return failure(f"清理缓存失败：{exc}", code=2503, status_code=500)
+        return failure(f"No se pudo limpiar la caché: {exc}", code=2503, status_code=500)
 
 
 @router.get("/models/disk")
@@ -264,10 +264,10 @@ async def set_active_assistant(request: Request):
     data = await _read_json_dict(request)
     repo_id = str(data.get("repoId") or "").strip()
     if not get_assistant_spec(repo_id):
-        return failure("暂不支持该助手模型", code=2205)
+        return failure("Este modelo asistente no es compatible", code=2205)
     service = _vlm_service(request)
     active = service.set_model_id(repo_id)
-    return success({"activeModelId": active}, message="已切换视觉与提示词助手")
+    return success({"activeModelId": active}, message="Asistente visual y de prompts cambiado")
 
 
 @router.post("/models/custom")
@@ -279,9 +279,9 @@ async def create_custom_model(request: Request):
     family = str(data.get("family") or backend).strip()
     source = str(data.get("source") or "huggingface").strip()
     if not repo_id or "/" not in repo_id:
-        return failure("仓库 ID 格式应为 owner/repo-name", code=2204)
+        return failure("El ID del repositorio debe tener el formato owner/repo-name", code=2204)
     if backend not in VALID_BACKENDS:
-        return failure(f"不支持的推理后端，可选：{', '.join(sorted(VALID_BACKENDS))}", code=2204)
+        return failure(f"Backend de inferencia no compatible; opciones: {', '.join(sorted(VALID_BACKENDS))}", code=2204)
     entry = add_custom_model({
         "repo_id": repo_id,
         "source": source,
@@ -293,13 +293,13 @@ async def create_custom_model(request: Request):
         "guidance": data.get("guidance"),
         "scheduler": data.get("scheduler"),
     })
-    return success(entry, message="自定义模型已添加", status_code=201)
+    return success(entry, message="Modelo personalizado añadido", status_code=201)
 
 
 @router.delete("/models/custom/{repo_id:path}")
 def remove_custom_model(repo_id: str):
     delete_custom_model(repo_id)
-    return success(message="自定义模型已移除")
+    return success(message="Modelo personalizado eliminado")
 
 
 @router.get("/models/downloads")
@@ -313,7 +313,7 @@ async def start_model_download(request: Request):
     repo_id = data.get("repoId", "")
     source = data.get("source", "huggingface")
     try:
-        return success(download_manager.start(repo_id, source=source), message="下载任务已创建", status_code=202)
+        return success(download_manager.start(repo_id, source=source), message="Tarea de descarga creada", status_code=202)
     except InsufficientSpaceError as exc:
         return failure(str(exc), code=2601, status_code=507)
     except ValueError as exc:
@@ -327,7 +327,7 @@ async def cancel_model_download(request: Request):
     source = data.get("source", "huggingface")
     try:
         download_manager.cancel(repo_id, source=source)
-        return success(message="取消请求已提交")
+        return success(message="Solicitud de cancelación enviada")
     except ValueError as exc:
         return failure(str(exc), code=2202)
 
@@ -342,15 +342,15 @@ async def register_lora(request: Request):
     data = await _read_json_dict(request)
     raw_path = str(data.get("path") or "").strip()
     if not raw_path:
-        return failure("请提供 LoRA 文件路径", code=2210)
+        return failure("Indica la ruta del archivo LoRA", code=2210)
     resolved = Path(raw_path).expanduser().resolve()
     if not resolved.is_file() or resolved.suffix.lower() != ".safetensors":
-        return failure("LoRA 必须是本地存在的 .safetensors 文件", code=2210)
+        return failure("El LoRA debe ser un archivo .safetensors existente en local", code=2210)
     name = str(data.get("name") or resolved.stem).strip()
     try:
         scale = float(data.get("defaultScale", 0.8))
     except (TypeError, ValueError):
-        return failure("默认权重必须是数字", code=2210)
+        return failure("El peso por defecto debe ser un número", code=2210)
     entry = add_lora({
         "id": uuid4().hex[:12],
         "name": name,
@@ -358,13 +358,13 @@ async def register_lora(request: Request):
         "defaultScale": max(0.0, min(2.0, scale)),
         "createdAt": datetime.now(UTC).isoformat(),
     })
-    return success(entry, message="LoRA 已添加", status_code=201)
+    return success(entry, message="LoRA añadido", status_code=201)
 
 
 @router.delete("/loras/{lora_id}")
 def remove_lora(lora_id: str):
     delete_lora(lora_id)
-    return success(message="LoRA 已移除")
+    return success(message="LoRA eliminado")
 
 
 @router.post("/media/inspect")
@@ -373,12 +373,12 @@ async def inspect_media(request: Request):
     form = await request.form()
     images = [item for item in form.getlist("image") if hasattr(item, "read") and getattr(item, "filename", "")]
     if not images:
-        return failure("请提供待解析的 PNG 图片", code=2307)
+        return failure("Facilita el PNG que quieres analizar", code=2307)
     raw = await images[0].read()
     await images[0].close()
     meta = read_png_metadata(raw)
     if meta is None:
-        return failure("无法读取图片信息", code=2307)
+        return failure("No se pudo leer la información de la imagen", code=2307)
     return success(meta)
 
 
@@ -399,14 +399,14 @@ async def generate_image(request: Request):
     prompt = data.get("prompt")
     model_id = data.get("modelId", MODEL_ID)
     if not prompt:
-        return failure("请输入提示词", code=2301)
+        return failure("Introduce un prompt", code=2301)
     if not get_model_spec(model_id):
-        return failure("暂不支持该模型", code=2302)
+        return failure("Este modelo no es compatible", code=2302)
 
     try:
         batch_size = max(1, min(4, int(data.get("batchSize") or 1)))
     except (TypeError, ValueError):
-        return failure("批量数量必须是 1 到 4 的整数", code=2304)
+        return failure("El tamaño del lote debe ser un entero entre 1 y 4", code=2304)
 
     loras = []
     raw_loras = data.get("loras")
@@ -494,7 +494,7 @@ async def generate_image(request: Request):
         if batch_size > 1:
             primary["batchId"] = batch_id
             primary["batchTasks"] = submitted_tasks
-        return success(primary, message="任务已加入队列", status_code=202)
+        return success(primary, message="Tarea añadida a la cola", status_code=202)
     except QueueFullError as exc:
         return failure(str(exc), code=2305, status_code=429)
     except InsufficientSpaceError as exc:
@@ -503,7 +503,7 @@ async def generate_image(request: Request):
         return failure(str(exc), code=2304)
     except Exception as exc:
         logger.exception("图片生成失败")
-        return failure(f"生成失败：{exc}", code=2500, status_code=500)
+        return failure(f"Error de generación: {exc}", code=2500, status_code=500)
     finally:
         for path in input_paths:
             path.unlink(missing_ok=True)
@@ -522,7 +522,7 @@ async def enhance_prompt(request: Request):
         return failure(str(exc), code=2308)
     except Exception as exc:
         logger.exception("提示词扩写失败")
-        return failure(f"提示词扩写失败：{exc}", code=2504, status_code=500)
+        return failure(f"No se pudo ampliar el prompt: {exc}", code=2504, status_code=500)
 
 
 @router.get("/describe/model")
@@ -536,13 +536,13 @@ async def describe_reference(request: Request):
     form = await request.form()
     images = [item for item in form.getlist("image") if hasattr(item, "read") and getattr(item, "filename", "")]
     if not images:
-        return failure("请先选择一张参考图", code=2306)
+        return failure("Elige primero una imagen de referencia", code=2306)
     if len(images) > 1:
-        return failure("每次只能分析一张参考图", code=2306)
+        return failure("Solo se puede analizar una imagen de referencia a la vez", code=2306)
     focus = str(form.get("focus") or "").strip()
     image_path, error = await _save_upload(images[0], _images_dir(request))
     if error or image_path is None:
-        return failure(error or "参考图上传失败", code=2303)
+        return failure(error or "No se pudo subir la imagen de referencia", code=2303)
     try:
         result = await asyncio.to_thread(_vlm_service(request).describe, image_path, focus)
         return success(result)
@@ -550,7 +550,7 @@ async def describe_reference(request: Request):
         return failure(str(exc), code=2306)
     except Exception as exc:
         logger.exception("参考图分析失败")
-        return failure(f"参考图分析失败：{exc}", code=2502, status_code=500)
+        return failure(f"No se pudo analizar la imagen de referencia: {exc}", code=2502, status_code=500)
     finally:
         image_path.unlink(missing_ok=True)
 
@@ -564,7 +564,7 @@ def generation_tasks(request: Request):
 def generation_task(task_id: str, request: Request):
     task = _task_manager(request).get_task(task_id)
     if not task:
-        return failure("任务不存在或服务已重启", code=2405, status_code=404)
+        return failure("La tarea no existe o el servicio se ha reiniciado", code=2405, status_code=404)
     return success(task)
 
 
@@ -572,8 +572,8 @@ def generation_task(task_id: str, request: Request):
 def cancel_generation_task(task_id: str, request: Request):
     task = _task_manager(request).cancel(task_id)
     if not task:
-        return failure("任务不存在或服务已重启", code=2405, status_code=404)
-    return success(task, message="取消请求已提交")
+        return failure("La tarea no existe o el servicio se ha reiniciado", code=2405, status_code=404)
+    return success(task, message="Solicitud de cancelación enviada")
 
 
 @router.get("/history")
@@ -589,15 +589,15 @@ async def patch_history(timestamp: str, request: Request):
     tags = data.get("tags") if isinstance(data.get("tags"), list) else None
     updated = update_history_entry(timestamp, favorite=favorite, tags=tags)
     if not updated:
-        return failure("记录不存在", code=2404, status_code=404)
-    return success(updated, message="已更新")
+        return failure("El registro no existe", code=2404, status_code=404)
+    return success(updated, message="Actualizado")
 
 
 @router.delete("/history/{timestamp}")
 def delete_image(timestamp: str):
     entry = get_history_by_timestamp(timestamp)
     if not isinstance(entry, dict):
-        return failure("记录不存在", code=2404, status_code=404)
+        return failure("El registro no existe", code=2404, status_code=404)
     try:
         image_path = Path(entry["image_path"])
         if image_path.exists():
@@ -606,7 +606,7 @@ def delete_image(timestamp: str):
         if thumb_str:
             Path(thumb_str).unlink(missing_ok=True)
         delete_history(timestamp)
-        return success(message="删除成功")
+        return success(message="Eliminado correctamente")
     except Exception as exc:
         logger.exception("删除图片失败")
-        return failure(f"删除失败：{exc}", code=2501, status_code=500)
+        return failure(f"No se pudo eliminar: {exc}", code=2501, status_code=500)

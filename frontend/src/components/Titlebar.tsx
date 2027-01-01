@@ -22,10 +22,10 @@ import type { ViewId } from "../types";
 import { SolisLogo } from "./SolisLogo";
 
 const NAV_ITEMS: { id: ViewId; label: string; icon: typeof Sparkles }[] = [
-  { id: "studio", label: "工作台", icon: Sparkles },
-  { id: "gallery", label: "画廊", icon: Grid },
-  { id: "describe", label: "图生文", icon: ScanSearch },
-  { id: "models", label: "模型库", icon: Layers },
+  { id: "studio", label: "Estudio", icon: Sparkles },
+  { id: "gallery", label: "Galería", icon: Grid },
+  { id: "describe", label: "Imagen → Prompt", icon: ScanSearch },
+  { id: "models", label: "Modelos", icon: Layers },
 ];
 
 export function Titlebar() {
@@ -123,7 +123,7 @@ export function Titlebar() {
           <button
             type="button"
             onClick={toggleInspector}
-            title={inspectorOpen ? "收起参数面板" : "展开参数面板"}
+            title={inspectorOpen ? "Ocultar panel de parámetros" : "Mostrar panel de parámetros"}
             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
               inspectorOpen
                 ? "bg-[var(--bg-active)] text-[var(--text-primary)]"
@@ -143,7 +143,7 @@ export function Titlebar() {
 
       {/* Center: Segmented View Switcher */}
       <nav
-        aria-label="主视图切换"
+        aria-label="Cambiar de vista"
         className="flex shrink-0 items-center gap-0.5 rounded-lg border bg-[var(--bg-canvas)] p-0.5"
       >
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
@@ -172,12 +172,12 @@ export function Titlebar() {
           <button
             type="button"
             onClick={() => setView("models")}
-            title={`正在下载 ${activeDownload.repoId}`}
+            title={`Descargando ${activeDownload.repoId}`}
             className="flex h-7 items-center gap-1.5 rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2.5 text-[11px] font-medium tabular-nums text-[var(--accent)]"
           >
             <Download className="h-3 w-3 animate-bounce" />
             <span>
-              {activeDlPct !== null && activeDownload.bytesDone > 0 ? `${activeDlPct}%` : "下载中"}
+              {activeDlPct !== null && activeDownload.bytesDone > 0 ? `${activeDlPct}%` : "Descargando"}
               {activeDownload.speedBps ? ` · ${formatBytes(activeDownload.speedBps)}/s` : ""}
             </span>
           </button>
@@ -189,16 +189,16 @@ export function Titlebar() {
             onClick={() => loadedCount > 0 && unloadModels()}
             title={
               loadedCount > 0
-                ? `Apple Silicon ${memory.totalMemoryGB} GB 统一内存 · 常驻 ${memory.loadedModels.join(", ")}（点击释放）`
-                : `Apple Silicon ${memory.totalMemoryGB} GB 统一内存 · 当前空闲`
+                ? `Apple Silicon ${memory.totalMemoryGB} GB memoria unificada · En memoria: ${memory.loadedModels.join(", ")} (clic para liberar)`
+                : `Apple Silicon ${memory.totalMemoryGB} GB memoria unificada · Libre`
             }
             className="hidden h-7 items-center gap-1.5 rounded-md border bg-[var(--bg-elevated)] px-2 text-[11px] tabular-nums text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] lg:flex"
           >
             <Cpu className={`h-3 w-3 ${loadedCount > 0 ? "text-[var(--success)]" : "text-[var(--text-muted)]"}`} />
             <span>
               {loadedCount > 0
-                ? `${memory.mlxActiveMB > 0 ? `${(memory.mlxActiveMB / 1024).toFixed(1)}G` : "MLX"} · 释放`
-                : `${memory.totalMemoryGB}G 统一内存`}
+                ? `${memory.mlxActiveMB > 0 ? `${(memory.mlxActiveMB / 1024).toFixed(1)}G` : "MLX"} · Liberar`
+                : `${memory.totalMemoryGB}G memoria unificada`}
             </span>
           </button>
         )}
@@ -224,7 +224,7 @@ export function Titlebar() {
             }`}
           />
           <ListChecks className="h-3.5 w-3.5" />
-          <span className="hidden tabular-nums md:inline">{activeCount > 0 ? `队列 ${activeCount}` : "队列"}</span>
+          <span className="hidden tabular-nums md:inline">{activeCount > 0 ? `Cola ${activeCount}` : "Cola"}</span>
         </button>
 
         <button
@@ -232,7 +232,7 @@ export function Titlebar() {
           data-drawer-toggle
           aria-expanded={notificationsOpen}
           onClick={() => setNotificationsOpen(!notificationsOpen)}
-          title="消息中心"
+          title="Centro de mensajes"
           className={`relative flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
             notificationsOpen
               ? "bg-[var(--bg-active)] text-[var(--text-primary)]"
@@ -250,7 +250,7 @@ export function Titlebar() {
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          title="命令面板 (⌘K)"
+          title="Paleta de comandos (⌘K)"
           className="flex h-7 items-center gap-1 rounded-md border bg-[var(--bg-elevated)] px-2 text-[11px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
         >
           <Command className="h-3 w-3" />
@@ -261,7 +261,7 @@ export function Titlebar() {
           <button
             type="button"
             onClick={toggleFullscreen}
-            title={isFullscreen ? "退出全屏" : "进入全屏"}
+            title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
             className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
@@ -271,7 +271,7 @@ export function Titlebar() {
         <button
           type="button"
           onClick={toggleTheme}
-          title={theme === "dark" ? "切换浅色模式" : "切换深色模式"}
+          title={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
           className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
         >
           {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}

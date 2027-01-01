@@ -24,10 +24,10 @@ export function DeleteConfirmDialog({ target, onCancel, onConfirm }: DeleteConfi
                   </div>
                   <div>
                     <Dialog.Title className="text-[14px] font-semibold text-[var(--text-primary)]">
-                      确认删除这张作品？
+                      ¿Eliminar esta imagen?
                     </Dialog.Title>
                     <p className="text-[11.5px] text-[var(--text-muted)]">
-                      删除后原图与记录将从本地磁盘移除，无法恢复
+                      La imagen original y el registro se borrarán del disco local y no se podrán recuperar
                     </p>
                   </div>
                 </div>
@@ -56,14 +56,14 @@ export function DeleteConfirmDialog({ target, onCancel, onConfirm }: DeleteConfi
                   onClick={onCancel}
                   className="h-8 rounded-full border px-4 text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 >
-                  取消
+                  Cancelar
                 </button>
                 <button
                   type="button"
                   onClick={() => onConfirm(target.timestamp)}
                   className="h-8 rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-white hover:bg-[var(--accent-hover)]"
                 >
-                  确认删除
+                  Eliminar
                 </button>
               </div>
             </>

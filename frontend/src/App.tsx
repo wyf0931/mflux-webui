@@ -29,7 +29,7 @@ export function App() {
     if (!isTauriDesktop()) {
       setApiConfig({ baseUrl: "", token: null });
       if (launchStatus.phase !== "ready") {
-        setLaunchStatus({ phase: "ready", message: "已连接本地服务" });
+        setLaunchStatus({ phase: "ready", message: "Conectado al servicio local" });
       }
       return;
     }
@@ -57,7 +57,7 @@ export function App() {
         if (!cancelled) {
           setLaunchStatus({
             phase: "failed",
-            message: err instanceof Error ? err.message : "无法读取桌面引擎状态",
+            message: err instanceof Error ? err.message : "No se pudo leer el estado del motor de escritorio",
           });
         }
       }

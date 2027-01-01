@@ -29,9 +29,9 @@ class InsufficientSpaceError(RuntimeError):
         self.location = str(location)
         self.action = action
         super().__init__(
-            f"磁盘空间不足：{action}至少需要 {format_size(self.required_bytes)}，"
-            f"当前剩余 {format_size(self.available_bytes)}。"
-            "请清理磁盘后重试。"
+            f"Espacio en disco insuficiente: {action} necesita al menos {format_size(self.required_bytes)} "
+            f"y quedan {format_size(self.available_bytes)}. "
+            "Libera espacio en disco e inténtalo de nuevo."
         )
 
 
@@ -59,7 +59,7 @@ def check_generation_space(path, required_bytes=GENERATION_MIN_FREE_BYTES):
     """生成前检查数据目录所在卷的空间。"""
     available = free_bytes(path)
     if available < required_bytes:
-        raise InsufficientSpaceError(required_bytes, available, path, "生成图片")
+        raise InsufficientSpaceError(required_bytes, available, path, "generar la imagen")
     return available
 
 
@@ -68,5 +68,5 @@ def check_download_space(path, model_bytes=0, extra_bytes=DOWNLOAD_EXTRA_FREE_BY
     required = max(0, int(model_bytes)) + extra_bytes
     available = free_bytes(path)
     if available < required:
-        raise InsufficientSpaceError(required, available, path, "下载模型")
+        raise InsufficientSpaceError(required, available, path, "descargar el modelo")
     return available

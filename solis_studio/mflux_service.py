@@ -44,7 +44,7 @@ class MfluxService:
         self.lora_scales = list(lora_scales or [])
         spec = get_model_spec(model_id)
         if not spec:
-            raise ValueError("暂不支持该模型")
+            raise ValueError("Este modelo no es compatible")
         self.spec: ModelSpec = spec
 
     @property
@@ -57,14 +57,14 @@ class MfluxService:
 
     def validate_references(self, count, prompt):
         if not isinstance(prompt, str):
-            raise ValueError("提示词必须是文字")
+            raise ValueError("El prompt debe ser texto")
         if self.generation_mode not in ("img2img", "reference"):
-            raise ValueError("不支持的生成方式")
+            raise ValueError("Modo de generación no compatible")
         if self.generation_mode == "reference":
             if self.spec.backend != "qwen21":
-                raise ValueError("多参考图编辑目前仅支持 Qwen Image 2.1 Turbo")
+                raise ValueError("La edición con varias referencias solo está disponible para Qwen Image 2.1 Turbo")
             if not 1 <= count <= 10:
-                raise ValueError("多参考图编辑需要上传 1 到 10 张图片")
+                raise ValueError("La edición con varias referencias requiere subir entre 1 y 10 imágenes")
             chinese = dict(zip("一二三四五六七八九", range(1, 10)))
             chinese["十"] = 10
 
@@ -72,17 +72,17 @@ class MfluxService:
                 value = match.group(1) or match.group(2)
                 number = int(value) if value.isascii() and value.isdigit() else chinese.get(value, 0)
                 if not 1 <= number <= count:
-                    raise ValueError(f"图片引用 {match.group(0)} 超出已上传的 {count} 张图片")
+                    raise ValueError(f"La referencia de imagen {match.group(0)} supera las {count} imágenes subidas")
                 return f"<image{number}>"
 
             return re.sub(r"<image(\d+)>|图([一二三四五六七八九十百零〇\d]+)", replace, prompt)
         if count > 1:
-            raise ValueError("保持构图模式仅支持一张参考图，请切换多参考图编辑")
+            raise ValueError("El modo de imagen a imagen solo admite una referencia; usa la edición con varias referencias")
         return prompt
 
     def validate_generation_dimensions(self, width, height):
         if self.generation_mode == "reference" and (width % 32 or height % 32):
-            raise ValueError("多参考图编辑的宽度和高度必须是 32 的倍数")
+            raise ValueError("En la edición con varias referencias, el ancho y el alto deben ser múltiplos de 32")
 
     @staticmethod
     def validate_params(width, height, image_strength=None):
@@ -90,7 +90,7 @@ class MfluxService:
             width = int(width)
             height = int(height)
         except (TypeError, ValueError) as exc:
-            raise ValueError("图片尺寸必须是数字") from exc
+            raise ValueError("Las dimensiones de la imagen deben ser numéricas") from exc
 
         width = max(256, min(2048, width)) // 16 * 16
         height = max(256, min(2048, height)) // 16 * 16
@@ -98,9 +98,9 @@ class MfluxService:
             try:
                 image_strength = float(image_strength)
             except (TypeError, ValueError) as exc:
-                raise ValueError("参考图强度必须是数字") from exc
+                raise ValueError("La intensidad de la referencia debe ser un número") from exc
             if not math.isfinite(image_strength) or not 0 <= image_strength <= 1:
-                raise ValueError("参考图强度必须在 0 到 1 之间")
+                raise ValueError("La intensidad de la referencia debe estar entre 0 y 1")
         return {"width": width, "height": height, "image_strength": image_strength}
 
     def validate_options(self, steps=None, guidance=None, seed=None):
@@ -112,19 +112,19 @@ class MfluxService:
                 self.spec.guidance if self.spec.guidance is not None else DEFAULTS["guidance"]
             ))
         except (TypeError, ValueError, OverflowError) as exc:
-            raise ValueError("步数、引导系数和随机种子必须是有效数字") from exc
+            raise ValueError("Pasos, guía (CFG) y semilla deben ser números válidos") from exc
         if not math.isfinite(step_value) or not step_value.is_integer() or not 1 <= step_value <= 100:
-            raise ValueError("步数必须是 1 到 100 之间的整数")
+            raise ValueError("Los pasos deben ser un entero entre 1 y 100")
         if self.generation_mode == "reference" and step_value < 2:
-            raise ValueError("多参考图编辑至少需要 2 步")
+            raise ValueError("La edición con varias referencias requiere al menos 2 pasos")
         if not math.isfinite(guidance_value) or not 0 <= guidance_value <= 20:
-            raise ValueError("引导系数必须在 0 到 20 之间")
+            raise ValueError("La guía (CFG) debe estar entre 0 y 20")
         if self.spec.backend == "qwen21" and guidance_value != 1.0:
-            raise ValueError("Qwen Image 2.1 Turbo 的引导系数必须为 1.0")
+            raise ValueError("La guía (CFG) de Qwen Image 2.1 Turbo debe ser 1.0")
         if seed_value is not None and (
             not math.isfinite(seed_value) or not seed_value.is_integer() or not 0 <= seed_value <= 4_294_967_295
         ):
-            raise ValueError("随机种子必须是 0 到 4294967295 之间的整数")
+            raise ValueError("La semilla debe ser un entero entre 0 y 4294967295")
         return {"steps": int(step_value), "guidance": guidance_value,
                 "seed": int(seed_value) if seed_value is not None else None}
 
@@ -156,7 +156,7 @@ class MfluxService:
                 )
                 return QwenImage21Edit(model_config=ModelConfig.qwen_image_21_turbo(), model_path=self.model_id, **lora_kwargs)
             return QwenImage21(model_config=ModelConfig.qwen_image_21_turbo(), model_path=self.model_id, **lora_kwargs)
-        raise ValueError("暂不支持该模型")
+        raise ValueError("Este modelo no es compatible")
 
     def load_model(self):
         """加载模型，供进程级模型缓存管理器调用。"""
@@ -175,7 +175,7 @@ class MfluxService:
         seed = options["seed"] if options["seed"] is not None else time.time_ns() % 1_000_000_000
 
         if cancel_event is not None and cancel_event.is_set():
-            raise TaskCancelledError("任务已取消")
+            raise TaskCancelledError("Tarea cancelada")
 
         filename = f"{datetime.now(UTC).astimezone().strftime('%Y-%m-%d-%H-%M-%S-%f')}.png"
         output_path = self.images_dir / filename
@@ -184,7 +184,7 @@ class MfluxService:
         try:
             model = model or self.load_model()
             if cancel_event is not None and cancel_event.is_set():
-                raise TaskCancelledError("任务已取消")
+                raise TaskCancelledError("Tarea cancelada")
             arguments: dict[str, Any] = dict(
                 seed=seed,
                 prompt=encoded_prompt,
@@ -207,7 +207,7 @@ class MfluxService:
                 class _StepObserver:
                     def call_in_loop(self, t, seed, prompt, latents, config, time_steps):
                         if cancel_event is not None and cancel_event.is_set():
-                            raise TaskCancelledError("任务已取消")
+                            raise TaskCancelledError("Tarea cancelada")
                         if on_progress is not None:
                             on_progress(min(int(t) + 1, steps), steps)
 
@@ -216,7 +216,7 @@ class MfluxService:
 
             image = model.generate_image(**arguments)
             if cancel_event is not None and cancel_event.is_set():
-                raise TaskCancelledError("任务已取消")
+                raise TaskCancelledError("Tarea cancelada")
             image.save(output_path)
             if on_progress is not None:
                 on_progress(steps, steps)
@@ -224,7 +224,7 @@ class MfluxService:
             output_path.unlink(missing_ok=True)
             raise
         except Exception as exc:
-            raise RuntimeError(f"mflux 生成失败：{exc}") from exc
+            raise RuntimeError(f"Error de generación de mflux: {exc}") from exc
         finally:
             if callback_registered is not None:
                 callbacks = getattr(model, "callbacks", None)
@@ -233,7 +233,7 @@ class MfluxService:
                     in_loop.remove(callback_registered)
 
         if not output_path.is_file():
-            raise RuntimeError("mflux 未生成输出图片")
+            raise RuntimeError("mflux no generó ninguna imagen de salida")
 
         return GenerationResult(
             image_path=str(output_path), filename=filename,
