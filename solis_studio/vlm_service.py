@@ -18,22 +18,22 @@ MAX_TOKENS = 1200
 
 # 顺序即前端结构化表格的展示顺序。
 STRUCTURE_FIELDS = (
-    "构图与布局",
-    "主体与动作",
-    "环境与背景",
-    "光线与曝光",
-    "色彩与配色",
-    "镜头与参数",
-    "风格与质感",
+    "Composición y encuadre",
+    "Sujeto y acción",
+    "Entorno y fondo",
+    "Luz y exposición",
+    "Color y paleta",
+    "Cámara y parámetros",
+    "Estilo y textura",
 )
 
 INSTRUCTION = """You are an expert AI image prompt engineer. Analyze the image and output ONLY a single valid JSON object (no thinking process, no markdown fences, no extra text):
 {{"prompt": "<one fluent English image-generation prompt ordered by subject, action, setting, composition, lighting, color palette, lens/camera, and style/texture>", "structure": {{{fields}}}}}
 Rules:
 1. "prompt" MUST be in English and directly usable for text-to-image models.
-2. Each value inside "structure" MUST be one concise Chinese sentence describing that dimension.
-3. For "镜头与参数", infer plausible focal length, aperture, depth of field, and shutter/shooting style.
-4. Never mention "reference image" or "参考图".{focus}"""
+2. Each value inside "structure" MUST be one concise Spanish sentence describing that dimension.
+3. For "Cámara y parámetros", infer plausible focal length, aperture, depth of field, and shutter/shooting style.
+4. Never mention "reference image" or "imagen de referencia".{focus}"""
 
 
 def configured_model_id():
@@ -51,7 +51,7 @@ def build_instruction(focus=""):
     """构造要求模型输出 JSON 的中文指令。"""
     fields = ", ".join(f'"{field}": ""' for field in STRUCTURE_FIELDS)
     focus = (focus or "").strip()[:MAX_FOCUS_LENGTH]
-    focus_line = f"\n用户关注点：{focus}" if focus else "\n用户没有指定关注点，请均衡描述。"
+    focus_line = f"\nPuntos de interés del usuario: {focus}" if focus else "\nEl usuario no indicó puntos de interés; describe de forma equilibrada."
     return INSTRUCTION.format(fields=fields, focus=focus_line)
 
 
@@ -116,21 +116,21 @@ def _structure_rows(structure):
 def parse_description(text):
     """把模型输出解析为一句提示词与结构化行；JSON 不可用时降级为清理后的纯文本提示词。"""
     if not isinstance(text, str) or not text.strip():
-        raise ValueError("视觉模型没有返回描述内容")
+        raise ValueError("El modelo visual no devolvió ninguna descripción")
     data = _extract_json(text)
     if not isinstance(data, dict):
         fallback = _strip_thinking(text).strip()
         if not fallback:
-            raise ValueError("视觉模型没有返回可用的提示词")
+            raise ValueError("El modelo visual no devolvió un prompt utilizable")
         return {"prompt": fallback, "structure": []}
 
     rows = _structure_rows(data.get("structure"))
     prompt = str(data.get("prompt") or "").strip()
     if not prompt:
         # 模型偶尔只给出结构化结果，用维度内容拼出可用的提示词。
-        prompt = "；".join(f"{row['label']}：{row['value']}" for row in rows)
+        prompt = "; ".join(f"{row['label']}: {row['value']}" for row in rows)
     if not prompt:
-        raise ValueError("视觉模型没有返回可用的提示词")
+        raise ValueError("El modelo visual no devolvió un prompt utilizable")
     return {"prompt": prompt, "structure": rows}
 
 
@@ -153,7 +153,7 @@ class VlmService:
     def set_model_id(self, repo_id: str) -> str:
         repo_id = (repo_id or "").strip()
         if not repo_id:
-            raise ValueError("请指定有效的助手模型仓库 ID")
+            raise ValueError("Indica un ID de repositorio de modelo asistente válido")
         if repo_id != self.model_id:
             self.unload()
             self.model_id = repo_id
@@ -179,7 +179,7 @@ class VlmService:
             if spec.repo_id != self.model_id and self._is_repo_cached(spec.repo_id):
                 self.set_model_id(spec.repo_id)
                 return self.model_id
-        raise ValueError("尚未安装视觉与提示词助手模型，请前往「模型库 → 视觉与提示词助手」自由选择并下载一款后使用")
+        raise ValueError("Aún no hay ningún modelo asistente visual instalado; ve a «Modelos → Asistentes visuales y de prompt», elige uno y descárgalo")
 
     def _load(self):
         from mlx_vlm import load
@@ -230,7 +230,7 @@ class VlmService:
                     max_tokens=MAX_TOKENS, temperature=0.0, verbose=False,
                 )
         except Exception as exc:
-            raise RuntimeError(f"视觉模型分析失败：{exc}") from exc
+            raise RuntimeError(f"Error al analizar con el modelo visual: {exc}") from exc
 
         text = getattr(output, "text", None) or str(output)
         return {
@@ -243,7 +243,7 @@ class VlmService:
         """用本地视觉语言助手将简短中文/英文想法扩写为专业摄影/艺术英文生图提示词。"""
         raw_prompt = (raw_prompt or "").strip()
         if not raw_prompt:
-            raise ValueError("请先输入想要扩写的提示词想法")
+            raise ValueError("Escribe primero la idea del prompt que quieres ampliar")
         self._ensure_ready_model()
         style_hint = f"Target style: {style}. " if style.strip() else ""
         instruction = (
@@ -267,12 +267,12 @@ class VlmService:
                 run = cast(Any, generate)
                 output = run(model, processor, prompt, max_tokens=420, temperature=0.4, verbose=False)
         except Exception as exc:
-            raise RuntimeError(f"提示词智能扩写失败：{exc}") from exc
+            raise RuntimeError(f"Error al ampliar el prompt: {exc}") from exc
 
         raw_text = getattr(output, "text", None) or str(output)
         enhanced = _strip_thinking(raw_text).strip().strip('"').strip("'")
         if not enhanced:
-            raise ValueError("模型未返回有效的扩写结果")
+            raise ValueError("El modelo no devolvió un resultado válido")
         return {
             "prompt": enhanced,
             "model": self.model_id,

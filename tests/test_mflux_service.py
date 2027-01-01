@@ -62,7 +62,7 @@ class MfluxServiceTest(unittest.TestCase):
     @patch.object(MfluxService, "_load_model")
     def test_turbo_rejects_cfg_before_loading_weights(self, load_model):
         service = MfluxService(self.temp_dir.name, "mflux-community/qwen-image-2-1-turbo-mflux-q4")
-        with self.assertRaisesRegex(ValueError, "引导系数必须为 1.0"):
+        with self.assertRaisesRegex(ValueError, "debe ser 1.0"):
             service.generate("海边的海鹦", 1024, 1024, guidance=3.5)
         load_model.assert_not_called()
 
@@ -93,14 +93,14 @@ class MfluxServiceTest(unittest.TestCase):
         self.assertNotIn("image_strength", arguments)
         self.assertEqual(result.metadata["referenceCount"], 2)
         self.assertEqual(result.metadata["generationMode"], "reference")
-        with self.assertRaisesRegex(ValueError, "至少需要 2"):
+        with self.assertRaisesRegex(ValueError, "al menos 2 pasos"):
             service.validate_options(1)
-        with self.assertRaisesRegex(ValueError, "32 的倍数"):
+        with self.assertRaisesRegex(ValueError, "múltiplos de 32"):
             service.validate_generation_dimensions(784, 1024)
 
     def test_other_models_cannot_use_reference_editing(self):
         self.service.generation_mode = "reference"
-        with self.assertRaisesRegex(ValueError, "仅支持 Qwen"):
+        with self.assertRaisesRegex(ValueError, "solo está disponible para Qwen"):
             self.service.validate_references(2, "图一和图二")
 
     @patch.object(MfluxService, "_load_model")
@@ -138,7 +138,7 @@ class MfluxServiceTest(unittest.TestCase):
     def test_invalid_image_strength_is_rejected(self):
         reference = Path(self.temp_dir.name) / "input.png"
         reference.touch()
-        with self.assertRaisesRegex(ValueError, "0 到 1"):
+        with self.assertRaisesRegex(ValueError, "entre 0 y 1"):
             self.service.generate("一只猫", 768, 1376, input_image=reference, image_strength=1.1)
 
     @patch.object(MfluxService, "_load_model")

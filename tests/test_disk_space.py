@@ -24,8 +24,8 @@ class DiskSpaceTest(unittest.TestCase):
                 self.assertRaises(InsufficientSpaceError) as context:
             check_generation_space("/tmp")
         message = str(context.exception)
-        self.assertIn("磁盘空间不足", message)
-        self.assertIn("生成图片", message)
+        self.assertIn("Espacio en disco insuficiente", message)
+        self.assertIn("generar la imagen", message)
         self.assertIn(format_size(GENERATION_MIN_FREE_BYTES), message)
         self.assertEqual(context.exception.available_bytes, GIB // 2)
 
@@ -35,7 +35,7 @@ class DiskSpaceTest(unittest.TestCase):
                 self.assertRaises(InsufficientSpaceError) as context:
             check_download_space("/tmp", required)
         self.assertEqual(context.exception.required_bytes, required + 2 * GIB)
-        self.assertIn("下载模型", str(context.exception))
+        self.assertIn("descargar el modelo", str(context.exception))
 
     def test_download_allows_space_above_budget(self):
         with patch("solis_studio.disk_space.free_bytes", return_value=30 * GIB):

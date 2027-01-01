@@ -37,7 +37,7 @@ export function BootstrapScreen() {
               Solis Studio
             </h1>
             <p className="text-[12px] text-[var(--text-secondary)]">
-              Apple Silicon 原生 MLX 图像创作工作台
+              Estudio de creación de imágenes nativo con MLX para Apple Silicon
             </p>
           </div>
         </div>
@@ -47,10 +47,10 @@ export function BootstrapScreen() {
             {!isFailed && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--accent)]" />}
             <span className="text-[13px] font-medium text-[var(--text-primary)]">
               {isProvisioning
-                ? "首次初始化 MLX 推理运行时"
+                ? "Inicializando el entorno de inferencia MLX por primera vez"
                 : isFailed
-                  ? "本地引擎启动失败"
-                  : "正在唤醒本地推理引擎"}
+                  ? "Error al iniciar el motor local"
+                  : "Despertando el motor de inferencia local"}
             </span>
           </div>
           <p className="mt-2 whitespace-pre-wrap text-[12px] leading-relaxed text-[var(--text-secondary)]">
@@ -71,7 +71,7 @@ export function BootstrapScreen() {
               className="flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <FolderOpen className="h-3.5 w-3.5" />
-              <span>打开日志目录</span>
+              <span>Abrir carpeta de registros</span>
             </button>
             {isFailed && (
               <button
@@ -80,7 +80,7 @@ export function BootstrapScreen() {
                 className="flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--accent-hover)]"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                <span>重新启动</span>
+                <span>Reiniciar</span>
               </button>
             )}
           </div>

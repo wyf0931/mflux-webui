@@ -61,7 +61,7 @@ def create_app(*, desktop_token: str | None = None, images_dir: Path | None = No
         if token and request.method != "OPTIONS":
             provided = _extract_token(request)
             if not secrets.compare_digest(provided, token):
-                return JSONResponse({"code": 2403, "data": None, "message": "未授权访问"}, status_code=403)
+                return JSONResponse({"code": 2403, "data": None, "message": "Acceso no autorizado"}, status_code=403)
         response = await call_next(request)
         if token:
             response.headers["Referrer-Policy"] = "no-referrer"
@@ -73,21 +73,21 @@ def create_app(*, desktop_token: str | None = None, images_dir: Path | None = No
     @app.get("/static/images/{filename}")
     async def serve_image(filename: str):
         if "/" in filename or "\\" in filename or ".." in filename:
-            return failure("非法文件名", code=2400, status_code=400)
+            return failure("Nombre de archivo no válido", code=2400, status_code=400)
         target = (Path(app.state.images_dir) / filename).resolve()
         root = Path(app.state.images_dir).resolve()
         if root not in target.parents or not target.is_file():
-            return failure("图片不存在", code=2404, status_code=404)
+            return failure("La imagen no existe", code=2404, status_code=404)
         return FileResponse(target, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
     @app.get("/static/thumbnails/{filename}")
     async def serve_thumbnail(filename: str):
         if "/" in filename or "\\" in filename or ".." in filename:
-            return failure("非法文件名", code=2400, status_code=400)
+            return failure("Nombre de archivo no válido", code=2400, status_code=400)
         thumbs_root = (Path(app.state.images_dir).parent / "thumbnails").resolve()
         target = (thumbs_root / filename).resolve()
         if thumbs_root not in target.parents:
-            return failure("非法文件名", code=2400, status_code=400)
+            return failure("Nombre de archivo no válido", code=2400, status_code=400)
         if not target.is_file():
             # 按需为旧图片生成 WebP 缩略图
             stem = Path(filename).stem
@@ -96,14 +96,14 @@ def create_app(*, desktop_token: str | None = None, images_dir: Path | None = No
                 generated = ensure_thumbnail(src_png, thumbs_root)
                 if generated and generated.is_file():
                     return FileResponse(generated, media_type="image/webp", headers={"Cache-Control": "public, max-age=31536000, immutable"})
-            return failure("缩略图不存在", code=2404, status_code=404)
+            return failure("La miniatura no existe", code=2404, status_code=404)
         return FileResponse(target, media_type="image/webp", headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         if request.url.path.startswith("/api/"):
             code = 2404 if exc.status_code == 404 else 2400
-            message = "接口不存在" if exc.status_code == 404 else str(exc.detail)
+            message = "El endpoint no existe" if exc.status_code == 404 else str(exc.detail)
             return failure(message, code=code, status_code=exc.status_code)
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
 
@@ -117,14 +117,14 @@ def create_app(*, desktop_token: str | None = None, images_dir: Path | None = No
         @app.get("/{full_path:path}")
         async def serve_spa(full_path: str):
             if full_path == "api" or full_path.startswith("api/"):
-                return failure("接口不存在", code=2404, status_code=404)
+                return failure("El endpoint no existe", code=2404, status_code=404)
             candidate = (frontend_dist / full_path).resolve()
             if full_path and frontend_dist.resolve() in candidate.parents and candidate.is_file():
                 return FileResponse(candidate)
             index_file = frontend_dist / "index.html"
             if index_file.is_file():
                 return FileResponse(index_file)
-            return failure("前端尚未构建", code=2404, status_code=404)
+            return failure("El frontend no está compilado", code=2404, status_code=404)
 
     return app
 

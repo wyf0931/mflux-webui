@@ -59,10 +59,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   });
   const payload = await response.json().catch(() => null);
   if (!payload || typeof payload.code !== "number") {
-    throw new Error(`服务返回了无效响应 (${response.status})`);
+    throw new Error(`El servidor devolvió una respuesta no válida (${response.status})`);
   }
   if (payload.code !== 0) {
-    throw new Error(payload.message || "请求失败");
+    throw new Error(payload.message || "La solicitud ha fallado");
   }
   return payload.data as T;
 }

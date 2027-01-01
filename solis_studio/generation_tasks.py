@@ -127,7 +127,7 @@ class GenerationTaskManager:
         with self._submit_lock:
             pending = self._pending_tasks()
             if len(pending) >= self.queue_max_size:
-                raise QueueFullError("生成队列已满，请稍后重试")
+                raise QueueFullError("La cola de generación está llena; inténtalo más tarde")
 
             task_id = str(uuid4())
             task = {
@@ -176,7 +176,7 @@ class GenerationTaskManager:
                 updated = update_generation_task(task_id, {
                     "status": "cancelled",
                     "finished_at": self._now(),
-                    "error": "任务已取消",
+                    "error": "Tarea cancelada",
                 })
                 for path_str in [*(task.get("input_paths") or []), *([task["input_path"]] if task.get("input_path") else [])]:
                     Path(path_str).unlink(missing_ok=True)
@@ -288,7 +288,7 @@ class GenerationTaskManager:
         cancel_event = self._cancel_events.setdefault(task_id, threading.Event())
         if cancel_event.is_set():
             updated = update_generation_task(task_id, {
-                "status": "cancelled", "finished_at": self._now(), "error": "任务已取消",
+                "status": "cancelled", "finished_at": self._now(), "error": "Tarea cancelada",
             })
             event_bus.publish("task.cancelled", self._serialize_task(updated or task))
             return
@@ -358,16 +358,16 @@ class GenerationTaskManager:
             event_bus.publish("task.completed", self._serialize_task(updated or task))
         except TaskCancelledError:
             updated = update_generation_task(task_id, {
-                "status": "cancelled", "finished_at": self._now(), "error": "任务已取消",
+                "status": "cancelled", "finished_at": self._now(), "error": "Tarea cancelada",
             })
             event_bus.publish("task.cancelled", self._serialize_task(updated or task))
         except Exception as exc:
             task_logs = (
-                f"任务 ID：{task_id}\n模型：{params['model_id']}\n\n{traceback.format_exc()}"
+                f"ID de tarea: {task_id}\nModelo: {params['model_id']}\n\n{traceback.format_exc()}"
             )
             self._logger.exception("图片生成任务失败：%s", task_id)
             updated = update_generation_task(task_id, {
-                "status": "failed", "finished_at": self._now(), "error": f"生成失败：{exc}",
+                "status": "failed", "finished_at": self._now(), "error": f"Error de generación: {exc}",
                 "logs": task_logs,
             })
             event_bus.publish("task.failed", self._serialize_task(updated or task))

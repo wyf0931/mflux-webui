@@ -38,7 +38,7 @@ def get_model_family(repo_id):
         return "Ideogram"
     if "fibo" in normalized_id:
         return "FIBO"
-    return "mflux 图像模型"
+    return "Modelo de imagen mflux"
 
 
 def get_hub_metadata(repo_id, source="huggingface"):
@@ -92,7 +92,7 @@ def _get_huggingface_models(include_hub_metadata=True):
     except CacheNotFound:
         return [], None
     except Exception as exc:
-        return [], f"无法读取 Hugging Face 缓存：{exc}"
+        return [], f"No se pudo leer la caché de Hugging Face: {exc}"
     models = []
     for repo in cache_info.repos:
         if repo.repo_type != "model" or not is_mflux_image_model(repo.repo_id):

@@ -42,9 +42,9 @@ def _load_config_payload():
         with MODEL_CONFIG_PATH.open(encoding="utf-8") as config_file:
             config = json.load(config_file)
     except (OSError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"无法读取模型配置 {MODEL_CONFIG_PATH}: {exc}") from exc
+        raise RuntimeError(f"No se pudo leer la configuración de modelos {MODEL_CONFIG_PATH}: {exc}") from exc
     if not isinstance(config, dict) or not isinstance(config.get("models"), list):
-        raise RuntimeError("模型配置必须包含 models 数组")
+        raise RuntimeError("La configuración de modelos debe contener el array models")
     return config
 
 

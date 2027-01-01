@@ -15,7 +15,7 @@ export function formatTimestamp(value: string | null | undefined): string {
 
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
-  return new Date(value).toLocaleString("zh-CN", { hour12: false });
+  return new Date(value).toLocaleString("es-ES", { hour12: false });
 }
 
 export function formatBytes(bytes: number): string {

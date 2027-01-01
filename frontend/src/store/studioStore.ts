@@ -147,7 +147,7 @@ const persistNotifications = (items: StudioNotification[]) => {
 applyThemeClass(initialTheme);
 
 export const useStudioStore = create<StudioState>((set, get) => ({
-  launchStatus: { phase: "starting", message: "正在连接本地推理引擎…" },
+  launchStatus: { phase: "starting", message: "Conectando con el motor de inferencia local…" },
   sseConnected: false,
   toast: null,
 
@@ -244,7 +244,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   showToast: (text, type = "info") => {
     set({ toast: { text, type } });
     if (type === "error") {
-      get().pushNotification({ level: "error", title: "操作失败", detail: text });
+      get().pushNotification({ level: "error", title: "La operación ha fallado", detail: text });
     }
     window.setTimeout(() => {
       if (get().toast?.text === text) set({ toast: null });
@@ -281,7 +281,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const isRefMode = model?.family === "Qwen Image 2.1 Turbo" && state.form.generationMode === "reference";
     const valid = files.filter((f) => ["image/png", "image/jpeg", "image/webp"].includes(f.type));
     if (!valid.length) {
-      state.showToast("参考图仅支持 PNG、JPG、WebP 格式", "error");
+      state.showToast("Las imágenes de referencia solo pueden ser PNG, JPG o WebP", "error");
       return;
     }
     let nextRefs = [...state.referenceImages];
@@ -291,7 +291,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     }
     for (const raw of valid) {
       if (isRefMode && nextRefs.length >= 10) {
-        state.showToast("多参考图编辑最多支持 10 张图片", "error");
+        state.showToast("La edición con varias referencias admite como máximo 10 imágenes", "error");
         break;
       }
       const ext = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[raw.type] || "png";
@@ -299,13 +299,13 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       nextRefs.push({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         file,
-        name: pasted ? "剪贴板图片" : file.name,
+        name: pasted ? "Imagen del portapapeles" : file.name,
         preview: URL.createObjectURL(file),
       });
       if (!isRefMode) break;
     }
     set({ referenceImages: nextRefs });
-    state.showToast(pasted ? "已粘贴参考图" : `已添加 ${valid.length} 张参考图`, "success");
+    state.showToast(pasted ? "Imagen pegada como referencia" : `Se añadieron ${valid.length} imágenes de referencia`, "success");
   },
 
   removeReferenceImage: (id) => {
@@ -351,12 +351,12 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         generationMode: mode,
       },
     }));
-    state.showToast("已恢复历史生成参数", "success");
+    state.showToast("Parámetros de generación restaurados", "success");
   },
 
   sendPromptToStudio: (prompt) => {
     set((s) => ({ view: "studio", form: { ...s.form, prompt } }));
-    get().showToast("已将提示词发送至工作台", "success");
+    get().showToast("Prompt enviado al estudio", "success");
   },
 
   toggleActiveLora: (lora) => {
@@ -403,7 +403,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       set({ models });
       if (shouldSelectDefault && installed[0]) get().selectModel(installed[0].repoId);
     } catch (err) {
-      get().showToast(err instanceof Error ? err.message : "加载模型目录失败", "error");
+      get().showToast(err instanceof Error ? err.message : "No se pudo cargar el catálogo de modelos", "error");
     }
   },
 
@@ -423,9 +423,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         activeAssistantId: res.activeModelId,
         assistants: s.assistants.map((a) => ({ ...a, active: a.repoId === res.activeModelId })),
       }));
-      get().showToast("已切换当前视觉与提示词助手", "success");
+      get().showToast("Asistente visual y de prompts cambiado", "success");
     } catch (err) {
-      get().showToast(err instanceof Error ? err.message : "切换助手失败", "error");
+      get().showToast(err instanceof Error ? err.message : "No se pudo cambiar el asistente", "error");
     }
   },
 
@@ -469,9 +469,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     try {
       const memory = await api.unloadModels();
       set({ memory });
-      get().showToast("已卸载全部常驻模型并释放统一内存", "success");
+      get().showToast("Modelos descargados y memoria unificada liberada", "success");
     } catch (err) {
-      get().showToast(err instanceof Error ? err.message : "释放显存失败", "error");
+      get().showToast(err instanceof Error ? err.message : "No se pudo liberar la memoria", "error");
     }
   },
 
@@ -479,17 +479,17 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const state = get();
     const { form, referenceImages, activeLoras } = state;
     if (!form.modelId) {
-      state.showToast("请先在模型库下载至少一个模型", "error");
+      state.showToast("Descarga primero al menos un modelo en la biblioteca", "error");
       return;
     }
     if (!form.prompt.trim()) {
-      state.showToast("请输入提示词", "error");
+      state.showToast("Introduce un prompt", "error");
       return;
     }
     const model = state.models.find((m) => m.repoId === form.modelId);
     const isRefMode = model?.family === "Qwen Image 2.1 Turbo" && form.generationMode === "reference";
     if (isRefMode && !referenceImages.length) {
-      state.showToast("多参考图编辑需要至少添加一张参考图", "error");
+      state.showToast("La edición con varias referencias requiere al menos una imagen", "error");
       return;
     }
 
@@ -518,12 +518,12 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       const created = await api.submitGeneration(fd);
       if (created.batchId) {
         set({ activeBatchId: created.batchId });
-        state.showToast(`已提交 ${form.batchSize} 张批量对比任务`, "info");
+        state.showToast(`Enviadas ${form.batchSize} tareas de comparación por lotes`, "info");
       } else {
-        state.showToast("任务已提交至 MLX 推理队列", "info");
+        state.showToast("Tarea enviada a la cola de inferencia MLX", "info");
       }
     } catch (err) {
-      state.showToast(err instanceof Error ? err.message : "提交生成任务失败", "error");
+      state.showToast(err instanceof Error ? err.message : "No se pudo enviar la tarea de generación", "error");
     } finally {
       set({ submitting: false });
     }
@@ -532,16 +532,16 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   enhanceCurrentPrompt: async () => {
     const raw = get().form.prompt.trim();
     if (!raw) {
-      get().showToast("请先输入简短想法，再点击 AI 扩写", "error");
+      get().showToast("Escribe primero una idea breve y pulsa «Ampliar con IA»", "error");
       return;
     }
     set({ enhancingPrompt: true });
     try {
       const res = await api.enhancePrompt(raw);
       get().updateForm({ prompt: res.prompt });
-      get().showToast(`提示词已由本地 VLM 扩写（${res.duration}s）`, "success");
+      get().showToast(`Prompt ampliado por el VLM local (${res.duration}s)`, "success");
     } catch (err) {
-      get().showToast(err instanceof Error ? err.message : "提示词扩写失败", "error");
+      get().showToast(err instanceof Error ? err.message : "No se pudo ampliar el prompt", "error");
     } finally {
       set({ enhancingPrompt: false });
     }
@@ -562,7 +562,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             seed: meta.seed != null ? String(meta.seed) : s.form.seed,
           },
         }));
-        get().showToast("已自动解析 PNG 内嵌元数据并还原生成参数", "success");
+        get().showToast("Metadatos PNG detectados: parámetros de generación restaurados", "success");
         return true;
       }
     } catch {
@@ -574,9 +574,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   cancelTask: async (taskId) => {
     try {
       await api.cancelTask(taskId);
-      get().showToast("已发送取消指令", "info");
+      get().showToast("Orden de cancelación enviada", "info");
     } catch (err) {
-      get().showToast(err instanceof Error ? err.message : "取消任务失败", "error");
+      get().showToast(err instanceof Error ? err.message : "No se pudo cancelar la tarea", "error");
     }
   },
 
@@ -591,7 +591,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             : s.activeCanvasImage,
       }));
     } catch (err) {
-      get().showToast(err instanceof Error ? err.message : "更新收藏失败", "error");
+      get().showToast(err instanceof Error ? err.message : "No se pudo actualizar favoritos", "error");
     }
   },
 
@@ -604,9 +604,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
           s.activeCanvasImage?.timestamp === timestamp ? nextHistory[0] ?? null : s.activeCanvasImage;
         return { history: nextHistory, activeCanvasImage: nextCanvas };
       });
-      get().showToast("已删除作品", "info");
+      get().showToast("Imagen eliminada", "info");
     } catch (err) {
-      get().showToast(err instanceof Error ? err.message : "删除失败", "error");
+      get().showToast(err instanceof Error ? err.message : "No se pudo eliminar", "error");
     }
   },
 
@@ -681,7 +681,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       source.addEventListener("task.cancelling", handleTaskEvent);
       source.addEventListener("task.cancelled", (ev) => {
         handleTaskEvent(ev);
-        get().showToast("任务已取消", "info");
+        get().showToast("Tarea cancelada", "info");
       });
       source.addEventListener("task.progress", (ev) => {
         try {
@@ -703,10 +703,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
               if (found) set({ activeCanvasImage: found });
             }
           });
-          get().showToast(`生成完成（${task.duration ? `${task.duration.toFixed(1)}s` : "已完成"}）`, "success");
+          get().showToast(`Generación completada (${task.duration ? `${task.duration.toFixed(1)}s` : "completada"})`, "success");
           get().pushNotification({
             level: "success",
-            title: `图像生成完成（${task.duration ? `${task.duration.toFixed(1)}s` : "已完成"}）`,
+            title: `Imagen generada (${task.duration ? `${task.duration.toFixed(1)}s` : "completada"})`,
             detail: task.prompt,
             view: "studio",
           });
@@ -718,11 +718,11 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         try {
           const task: GenerationTask = JSON.parse((ev as MessageEvent).data);
           upsertTask(task);
-          const errText = task.error || "生成失败";
+          const errText = task.error || "Error de generación";
           set({ toast: { text: errText, type: "error" } });
           get().pushNotification({
             level: "error",
-            title: "图像生成失败",
+            title: "Error al generar la imagen",
             detail: errText,
             view: "studio",
           });
@@ -739,26 +739,26 @@ export const useStudioStore = create<StudioState>((set, get) => ({
             get().refreshModels();
             get().refreshAssistants();
             get().refreshDisk();
-            get().showToast(`模型下载完成：${dl.repoId}`, "success");
+            get().showToast(`Descarga completada: ${dl.repoId}`, "success");
             get().pushNotification({
               level: "success",
-              title: "模型下载完成",
+              title: "Descarga de modelo completada",
               detail: dl.repoId,
               view: "models",
             });
           } else if (dl.status === "failed" && prevStatus !== "failed") {
-            const errMsg = dl.error || "网络连接超时或被中断，建议在模型库配置代理后重试";
-            set({ toast: { text: `下载失败：${dl.repoId}`, type: "error" } });
+            const errMsg = dl.error || "Tiempo de espera agotado o conexión interrumpida; configura un proxy en la biblioteca de modelos y vuelve a intentarlo";
+            set({ toast: { text: `Error de descarga: ${dl.repoId}`, type: "error" } });
             get().pushNotification({
               level: "error",
-              title: `模型下载失败：${dl.repoId}`,
+              title: `Error al descargar el modelo: ${dl.repoId}`,
               detail: errMsg,
               view: "models",
             });
           } else if (dl.status === "cancelled" && prevStatus !== "cancelled") {
             get().pushNotification({
               level: "info",
-              title: "已取消模型下载",
+              title: "Descarga de modelo cancelada",
               detail: dl.repoId,
               view: "models",
             });

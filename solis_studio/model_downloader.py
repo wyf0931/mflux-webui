@@ -103,13 +103,13 @@ def test_proxy_connection(proxy_url: str = "") -> dict:
                 "target": "huggingface.co",
             }
     except httpx.TimeoutException as exc:
-        raise ValueError("连接 HuggingFace 超时（6 秒），请检查代理节点是否可用") from exc
+        raise ValueError("Tiempo de espera agotado al conectar con HuggingFace (6 s); comprueba que el nodo del proxy funcione") from exc
     except httpx.ConnectError as exc:
         if cleaned:
-            raise ValueError(f"无法连接到代理 {cleaned}（端口未监听或代理未启动）") from exc
-        raise ValueError(f"直连 HuggingFace 失败：{exc}") from exc
+            raise ValueError(f"No se pudo conectar con el proxy {cleaned} (puerto sin escuchar o proxy detenido)") from exc
+        raise ValueError(f"Falló la conexión directa con HuggingFace: {exc}") from exc
     except Exception as exc:
-        raise ValueError(f"代理连通性测试失败：{exc}") from exc
+        raise ValueError(f"Falló la prueba de conexión del proxy: {exc}") from exc
 
 
 def save_proxy_setting(proxy_url: str) -> str:
@@ -149,11 +149,11 @@ def _dir_size(path: Path) -> int:
 def delete_cached_model(repo_id: str, source: str = "huggingface") -> int:
     repo_id = (repo_id or "").strip()
     if not repo_id or "/" not in repo_id or ".." in repo_id:
-        raise ValueError("无效的模型仓库 ID")
+        raise ValueError("ID de repositorio de modelo no válido")
     root = cache_root(source).resolve()
     target = repo_cache_dir(repo_id, source).resolve()
     if root not in target.parents:
-        raise ValueError("拒绝删除缓存目录之外的路径")
+        raise ValueError("Se rechaza borrar rutas fuera del directorio de caché")
     if not target.exists():
         return 0
     freed = _dir_size(target)
@@ -202,17 +202,17 @@ class ModelDownloadManager:
 
     def start(self, repo_id, source="huggingface"):
         if source not in configured_sources():
-            raise ValueError(f"当前未启用 {source} 模型渠道")
+            raise ValueError(f"El origen de modelos {source} no está habilitado")
         spec = get_model_spec(repo_id, source)
         assistant_spec = get_assistant_spec(repo_id) if source == "huggingface" else None
         if spec:
             if not spec.custom and not is_mflux_image_model(repo_id):
-                raise ValueError("仅支持目录中声明的图像或助手模型")
+                raise ValueError("Solo se admiten modelos de imagen o asistentes declarados en el catálogo")
             size_gb = spec.size_gb
         elif assistant_spec:
             size_gb = assistant_spec.size_gb
         else:
-            raise ValueError("仅支持目录中声明的图像或助手模型")
+            raise ValueError("Solo se admiten modelos de imagen o asistentes declarados en el catálogo")
         check_download_space(cache_root(source), int(size_gb * 1024**3))
         task_key = self._task_key(source, repo_id)
         with self._lock:
@@ -228,7 +228,7 @@ class ModelDownloadManager:
                 "repoId": repo_id,
                 "source": source,
                 "status": "queued",
-                "currentFile": "正在续传上次进度…" if initial_done > 0 else "正在准备下载…",
+                "currentFile": "Reanudando la descarga anterior…" if initial_done > 0 else "Preparando la descarga…",
                 "filesDone": 0,
                 "filesTotal": 0,
                 "bytesDone": initial_done,
@@ -248,7 +248,7 @@ class ModelDownloadManager:
             task = self._tasks.get(task_key)
             event = self._cancel_events.get(task_key)
             if not task or not event or task["status"] not in {"queued", "downloading"}:
-                raise ValueError("没有可取消的下载任务")
+                raise ValueError("No hay ninguna tarea de descarga que cancelar")
             event.set()
         self._set(task_key, status="cancelling")
 
@@ -306,7 +306,7 @@ class ModelDownloadManager:
                     wait_sec = 2 * (2 ** (attempt - 1))
                     self._set(
                         task_key,
-                        currentFile=f"网络中断，{wait_sec}s 后自动续传重试 ({attempt}/{max_retries - 1})：{label}",
+                        currentFile=f"Conexión interrumpida; reintento automático en {wait_sec}s ({attempt}/{max_retries - 1}): {label}",
                         speedBps=0,
                     )
                     if cancel_event.wait(wait_sec):
@@ -319,14 +319,14 @@ class ModelDownloadManager:
         monitor_thread.start()
         try:
             if source == "modelscope":
-                self._set(task_key, status="downloading", currentFile="正在从 ModelScope 拉取模型快照…")
+                self._set(task_key, status="downloading", currentFile="Descargando la instantánea del modelo desde ModelScope…")
                 from modelscope.hub.snapshot_download import snapshot_download
 
-                _with_retry("ModelScope 快照", lambda: snapshot_download(repo_id))
+                _with_retry("Instantánea de ModelScope", lambda: snapshot_download(repo_id))
             else:
-                self._set(task_key, status="downloading", currentFile="正在获取仓库文件清单…")
+                self._set(task_key, status="downloading", currentFile="Obteniendo la lista de archivos del repositorio…")
                 info = _with_retry(
-                    "文件清单",
+                    "Lista de archivos",
                     lambda: HfApi().model_info(repo_id, files_metadata=True, timeout=20),
                 )
                 files = [file for file in (info.siblings or []) if file.rfilename]

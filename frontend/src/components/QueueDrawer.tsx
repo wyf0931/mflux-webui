@@ -19,9 +19,9 @@ export function QueueDrawer() {
   const openLogs = async (task: GenerationTask) => {
     try {
       const detail = await api.getTask(task.taskId);
-      setLogModal({ taskId: task.taskId, text: detail.logs || detail.error || "无详细日志" });
+      setLogModal({ taskId: task.taskId, text: detail.logs || detail.error || "Sin registros detallados" });
     } catch {
-      setLogModal({ taskId: task.taskId, text: task.error || "无法读取日志" });
+      setLogModal({ taskId: task.taskId, text: task.error || "No se pudieron leer los registros" });
     }
   };
 
@@ -33,8 +33,8 @@ export function QueueDrawer() {
       >
         <div className="flex items-center justify-between border-b px-4 py-3">
           <div>
-            <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">创作队列</h2>
-            <p className="text-[11px] text-[var(--text-muted)]">实时同步当前生成进度与排队状态</p>
+            <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">Cola de creación</h2>
+            <p className="text-[11px] text-[var(--text-muted)]">Sincronización en vivo del progreso y la cola</p>
           </div>
           <button
             type="button"
@@ -48,7 +48,7 @@ export function QueueDrawer() {
         <div className="flex-1 space-y-2 overflow-y-auto p-3">
           {tasks.length === 0 ? (
             <div className="py-16 text-center text-[12px] text-[var(--text-muted)]">
-              当前没有生成任务
+              No hay tareas de generación
             </div>
           ) : (
             tasks.map((task) => {
@@ -78,15 +78,15 @@ export function QueueDrawer() {
                       <span className="text-[var(--text-primary)]">
                         {task.status === "running"
                           ? task.totalSteps
-                            ? `运行中 · Step ${task.step ?? 0}/${task.totalSteps}`
-                            : "运行中"
+                            ? `En curso · Paso ${task.step ?? 0}/${task.totalSteps}`
+                            : "En curso"
                           : task.status === "pending"
-                            ? `排队第 ${task.position ?? 1} 位`
+                            ? `En cola (posición ${task.position ?? 1})`
                             : task.status === "succeeded"
-                              ? `完成 · ${formatDuration(task.duration)}`
+                              ? `Completado · ${formatDuration(task.duration)}`
                               : task.status === "cancelled"
-                                ? "已取消"
-                                : "失败"}
+                                ? "Cancelado"
+                                : "Error"}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -97,7 +97,7 @@ export function QueueDrawer() {
                           onClick={() => cancelTask(task.taskId)}
                           className="rounded border px-2 py-0.5 text-[11px] text-[var(--danger)] hover:bg-[var(--danger)]/10 disabled:opacity-50"
                         >
-                          {task.cancelling ? "取消中…" : "取消"}
+                          {task.cancelling ? "Cancelando…" : "Cancelar"}
                         </button>
                       )}
                       {task.status === "failed" && (
@@ -107,7 +107,7 @@ export function QueueDrawer() {
                           className="flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                         >
                           <FileText className="h-3 w-3" />
-                          <span>日志</span>
+                          <span>Registros</span>
                         </button>
                       )}
                     </div>
@@ -133,7 +133,7 @@ export function QueueDrawer() {
           <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(720px,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border bg-[var(--bg-surface)] p-5 shadow-2xl outline-none">
             <div className="flex items-center justify-between">
               <Dialog.Title className="text-[14px] font-semibold text-[var(--text-primary)]">
-                任务错误日志
+                Registro de errores de la tarea
               </Dialog.Title>
               <Dialog.Close className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">
                 <X className="h-4 w-4" />

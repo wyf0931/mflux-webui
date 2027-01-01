@@ -12,15 +12,15 @@ type MirrorSource = "huggingface" | "modelscope";
 
 const FIT_BADGE: Record<MemoryFit, { label: string; style: React.CSSProperties }> = {
   optimal: {
-    label: "流畅推荐",
+    label: "Recomendado",
     style: { backgroundColor: "var(--success-bg)", color: "var(--success)" },
   },
   comfortable: {
-    label: "可运行",
+    label: "Funciona",
     style: { backgroundColor: "var(--warning-bg)", color: "var(--warning)" },
   },
   tight: {
-    label: "内存吃紧",
+    label: "Memoria justa",
     style: { backgroundColor: "var(--danger-bg)", color: "var(--danger)" },
   },
 };
@@ -85,12 +85,12 @@ export function ModelsView() {
       const res = await api.testProxy(proxyDraft);
       setProxyTestResult({
         ok: true,
-        text: `连通正常 · 访问 ${res.target} 延迟 ${res.latencyMs} ms`,
+        text: `Conexión correcta · ${res.target} · ${res.latencyMs} ms`,
       });
     } catch (err) {
       setProxyTestResult({
         ok: false,
-        text: err instanceof Error ? err.message : "连通性测试失败",
+        text: err instanceof Error ? err.message : "La prueba de conexión ha fallado",
       });
     } finally {
       setTestingProxy(false);
@@ -103,16 +103,16 @@ export function ModelsView() {
       setProxyUrl(res.proxy || "");
       setProxyDraft(res.proxy || "");
       setProxyOpen(false);
-      showToast(res.proxy ? `已启用下载代理：${res.proxy}` : "已切换为直连模式", "success");
+      showToast(res.proxy ? `Proxy de descargas activado: ${res.proxy}` : "Modo directo activado", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "保存代理失败", "error");
+      showToast(err instanceof Error ? err.message : "No se pudo guardar el proxy", "error");
     }
   };
 
   const mfluxVersion = engineInfo?.packages.find((p) => p.name === "mflux")?.version;
   const mlxVersion = engineInfo?.packages.find((p) => p.name === "mlx")?.version;
 
-  // 按模型 key 聚合，消除同一模型在 HF / MS 渠道重复展示两张卡片的视觉噪音
+  // Agrupa por clave de modelo para no mostrar dos tarjetas del mismo modelo en HF / MS
   const groupedModels = useMemo<GroupedModel[]>(() => {
     const map = new Map<string, GroupedModel>();
     for (const item of models) {
@@ -148,18 +148,18 @@ export function ModelsView() {
   const startDownload = async (repoId: string, source: string) => {
     try {
       await api.startDownload(repoId, source);
-      showToast(`已开始下载 ${repoId}`, "info");
+      showToast(`Descarga iniciada: ${repoId}`, "info");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "创建下载任务失败", "error");
+      showToast(err instanceof Error ? err.message : "No se pudo crear la tarea de descarga", "error");
     }
   };
 
   const cancelDownload = async (repoId: string, source: string) => {
     try {
       await api.cancelDownload(repoId, source);
-      showToast("已请求取消下载", "info");
+      showToast("Cancelación de la descarga solicitada", "info");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "取消失败", "error");
+      showToast(err instanceof Error ? err.message : "No se pudo cancelar", "error");
     }
   };
 
@@ -167,9 +167,9 @@ export function ModelsView() {
     try {
       const res = await api.deleteModelCache(repoId, source);
       await Promise.all([refreshModels(), refreshAssistants(), refreshDisk()]);
-      showToast(`已清理缓存，释放 ${formatBytes(res.freedBytes)}`, "success");
+      showToast(`Caché eliminada; liberados ${formatBytes(res.freedBytes)}`, "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "清理缓存失败", "error");
+      showToast(err instanceof Error ? err.message : "No se pudo limpiar la caché", "error");
     }
   };
 
@@ -185,9 +185,9 @@ export function ModelsView() {
       setCustomRepo("");
       setCustomName("");
       await refreshModels();
-      showToast("已添加自定义模型", "success");
+      showToast("Modelo personalizado añadido", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "添加失败", "error");
+      showToast(err instanceof Error ? err.message : "No se pudo añadir", "error");
     }
   };
 
@@ -197,18 +197,18 @@ export function ModelsView() {
       <div className="border-b bg-[var(--bg-surface)] px-5 py-3.5">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">模型库</h1>
+            <h1 className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">Biblioteca de modelos</h1>
             <p className="mt-0.5 flex items-center gap-1.5 text-[11.5px] tabular-nums text-[var(--text-muted)]">
               {diskSummary ? (
                 <>
                   <HardDrive className="h-3 w-3" />
                   <span>
-                    已占用 {formatBytes(diskSummary.totalCacheBytes)} · 磁盘可用{" "}
+                    En uso {formatBytes(diskSummary.totalCacheBytes)} · Libre en disco{" "}
                     {formatBytes(diskSummary.freeDiskBytes)}
                   </span>
                 </>
               ) : (
-                <span>按本机内存自动推荐最流畅的模型</span>
+                <span>Los modelos se recomiendan según la memoria de tu Mac</span>
               )}
             </p>
           </div>
@@ -220,7 +220,7 @@ export function ModelsView() {
               className="flex h-8 items-center gap-1.5 rounded-full border bg-[var(--bg-elevated)] px-3.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>自定义模型</span>
+              <span>Modelo personalizado</span>
             </button>
             <button
               type="button"
@@ -228,7 +228,7 @@ export function ModelsView() {
               className="flex h-8 items-center gap-1.5 rounded-full border bg-[var(--bg-elevated)] px-3.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               <Globe className="h-3.5 w-3.5" />
-              <span>网络代理</span>
+              <span>Proxy de red</span>
               {proxyUrl && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
             </button>
             <button
@@ -241,7 +241,7 @@ export function ModelsView() {
             >
               <Cpu className="h-3.5 w-3.5" />
               <span className="tabular-nums">
-                {mfluxVersion && mlxVersion ? `引擎 · MLX ${mlxVersion}` : "引擎与版本"}
+                {mfluxVersion && mlxVersion ? `Motor · MLX ${mlxVersion}` : "Motor y versiones"}
               </span>
             </button>
             <button
@@ -251,7 +251,7 @@ export function ModelsView() {
                 refreshAssistants();
                 refreshDisk();
               }}
-              title="重新扫描本地模型"
+              title="Volver a escanear los modelos locales"
               className="flex h-8 w-8 items-center justify-center rounded-full border bg-[var(--bg-elevated)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -266,8 +266,8 @@ export function ModelsView() {
             <div className="flex items-center rounded-full border bg-[var(--bg-canvas)] p-0.5">
               {(
                 [
-                  ["image", `生图模型 (${counts.all})`],
-                  ["assistant", `视觉与提示词助手 (${assistants.length})`],
+                  ["image", `Modelos de imagen (${counts.all})`],
+                  ["assistant", `Asistentes visuales y de prompt (${assistants.length})`],
                 ] as const
               ).map(([cat, label]) => {
                 const active = category === cat;
@@ -292,9 +292,9 @@ export function ModelsView() {
               <div className="flex items-center gap-1">
                 {(
                   [
-                    ["all", "全部"],
-                    ["installed", `已安装 ${counts.installed}`],
-                    ["available", `待下载 ${counts.available}`],
+                    ["all", "Todos"],
+                    ["installed", `Instalados ${counts.installed}`],
+                    ["available", `Disponibles ${counts.available}`],
                   ] as const
                 ).map(([tab, label]) => {
                   const active = activeTab === tab;
@@ -319,7 +319,7 @@ export function ModelsView() {
 
           {category === "image" && (
             <div className="flex items-center gap-2 text-[11.5px] text-[var(--text-muted)]">
-              <span>下载源</span>
+              <span>Origen de descarga</span>
               <div className="flex items-center rounded-full border bg-[var(--bg-canvas)] p-0.5">
                 {(
                   [
@@ -357,11 +357,11 @@ export function ModelsView() {
               <div className="flex items-center gap-2 text-[var(--text-secondary)]">
                 <Sparkles className="h-4 w-4 text-[var(--accent)]" />
                 <span>
-                  用于工作台 <strong className="text-[var(--text-primary)]">AI 扩写/润色</strong> 与{" "}
-                  <strong className="text-[var(--text-primary)]">图生文反推</strong>。
+                  Se usan en el estudio para <strong className="text-[var(--text-primary)]">ampliar y pulir prompts con IA</strong> y{" "}
+                  <strong className="text-[var(--text-primary)]">describir imágenes (imagen → prompt)</strong>.
                   {memory
-                    ? ` 检测到本机 ${memory.totalMemoryGB} GB 统一内存，已为您标出最佳量化搭配。`
-                    : " 可按本机内存选择轻量或高精度量化版本。"}
+                    ? ` Detectados ${memory.totalMemoryGB} GB de memoria unificada; se marca la cuantización más adecuada.`
+                    : " Elige una versión ligera o de alta precisión según la memoria de tu Mac."}
                 </span>
               </div>
             </div>
@@ -389,7 +389,7 @@ export function ModelsView() {
                             </h2>
                             {a.recommended && (
                               <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--accent)]">
-                                本机推荐
+                                Recomendado para tu Mac
                               </span>
                             )}
                             <span
@@ -413,7 +413,7 @@ export function ModelsView() {
                       <div className="flex flex-wrap items-center gap-2 text-[11.5px] tabular-nums text-[var(--text-muted)]">
                         <span>{a.family}</span>
                         <span>·</span>
-                        <span>约 {a.sizeGB.toFixed(1)} GB</span>
+                        <span>~{a.sizeGB.toFixed(1)} GB</span>
                         <span>·</span>
                         <span>{a.tier}</span>
                       </div>
@@ -423,11 +423,11 @@ export function ModelsView() {
                       <div className="space-y-1.5 rounded-xl border bg-[var(--bg-canvas)] p-3">
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="truncate pr-2 text-[var(--text-secondary)]">
-                            {dl.currentFile || "正在连接仓库…"}
+                            {dl.currentFile || "Conectando con el repositorio…"}
                           </span>
                           <span className="shrink-0 tabular-nums font-medium text-[var(--text-primary)]">
-                            {dl.speedBps ? `${formatBytes(dl.speedBps)}/s` : "连接中…"}
-                            {dl.etaSeconds ? ` · 约 ${formatDuration(dl.etaSeconds)}` : ""}
+                            {dl.speedBps ? `${formatBytes(dl.speedBps)}/s` : "Conectando…"}
+                            {dl.etaSeconds ? ` · ~${formatDuration(dl.etaSeconds)}` : ""}
                           </span>
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-active)]">
@@ -442,7 +442,7 @@ export function ModelsView() {
                         </div>
                         <div className="flex items-center justify-between text-[11px] tabular-nums text-[var(--text-muted)]">
                           <span>
-                            {dl.filesTotal ? `文件 ${dl.filesDone}/${dl.filesTotal}` : "正在拉取文件清单"}
+                            {dl.filesTotal ? `Archivos ${dl.filesDone}/${dl.filesTotal}` : "Descargando la lista de archivos"}
                           </span>
                           <span>
                             {dl.bytesTotal > 0
@@ -456,7 +456,7 @@ export function ModelsView() {
                     {dl?.status === "failed" && (
                       <div className="space-y-2 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] p-3 text-[11.5px] text-[var(--danger)]">
                         <p className="break-words leading-relaxed">
-                          下载失败：{dl.error || "网络请求超时或被中断，建议配置代理后重试"}
+                          Error de descarga: {dl.error || "Tiempo de espera agotado o conexión interrumpida; configura un proxy y vuelve a intentarlo"}
                         </p>
                         <div className="flex items-center gap-2">
                           <button
@@ -467,14 +467,14 @@ export function ModelsView() {
                             }}
                             className="rounded-full border border-current px-2.5 py-0.5 text-[11px] font-medium hover:opacity-80"
                           >
-                            配置网络代理
+                            Configurar proxy
                           </button>
                           <button
                             type="button"
                             onClick={() => startDownload(a.repoId, "huggingface")}
                             className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-medium text-white hover:bg-[var(--accent-hover)]"
                           >
-                            重试下载
+                            Reintentar descarga
                           </button>
                         </div>
                       </div>
@@ -488,7 +488,7 @@ export function ModelsView() {
                         className="flex items-center gap-1 text-[11.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       >
                         <ExternalLink className="h-3 w-3" />
-                        <span>查看详情</span>
+                        <span>Ver detalles</span>
                       </a>
 
                       {a.installed ? (
@@ -499,7 +499,7 @@ export function ModelsView() {
                               className="flex items-center gap-1 text-[12px] font-medium"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>当前使用中</span>
+                              <span>En uso</span>
                             </span>
                           ) : (
                             <button
@@ -507,17 +507,17 @@ export function ModelsView() {
                               onClick={() => selectAssistant(a.repoId)}
                               className="h-7 rounded-full bg-[var(--text-primary)] px-3 text-[11.5px] font-medium text-[var(--bg-canvas)] hover:opacity-90"
                             >
-                              设为当前助手
+                              Usar como asistente
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => handleCleanCache(a.repoId, "huggingface")}
-                            title="清理本地权重释放磁盘空间"
+                            title="Elimina los pesos locales para liberar espacio en disco"
                             className="flex h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] text-[var(--text-muted)] hover:border-[var(--danger)]/40 hover:text-[var(--danger)]"
                           >
                             <Trash2 className="h-3 w-3" />
-                            <span>清理</span>
+                            <span>Limpiar</span>
                           </button>
                         </div>
                       ) : isDownloading ? (
@@ -527,7 +527,7 @@ export function ModelsView() {
                           className="flex h-8 items-center gap-1 rounded-full border px-3 text-[11.5px] font-medium text-[var(--danger)] hover:bg-[var(--danger-bg)]"
                         >
                           <X className="h-3.5 w-3.5" />
-                          <span>取消下载</span>
+                          <span>Cancelar descarga</span>
                         </button>
                       ) : (
                         <button
@@ -536,7 +536,7 @@ export function ModelsView() {
                           className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--accent-hover)]"
                         >
                           <Download className="h-3.5 w-3.5" />
-                          <span>{dl && dl.bytesDone > 0 ? "继续下载" : "下载助手"}</span>
+                          <span>{dl && dl.bytesDone > 0 ? "Continuar descarga" : "Descargar asistente"}</span>
                         </button>
                       )}
                     </div>
@@ -547,7 +547,7 @@ export function ModelsView() {
           </div>
         ) : filteredGroups.length === 0 ? (
           <div className="flex h-64 flex-col items-center justify-center text-[var(--text-muted)]">
-            <p className="text-[13px] font-medium text-[var(--text-secondary)]">该分类下暂无模型</p>
+            <p className="text-[13px] font-medium text-[var(--text-secondary)]">No hay modelos en esta categoría</p>
           </div>
         ) : (
           <div className="mx-auto grid max-w-5xl grid-cols-1 gap-3.5 md:grid-cols-2">
@@ -588,7 +588,7 @@ export function ModelsView() {
                       </div>
                       <span className="shrink-0 rounded-full bg-[var(--bg-elevated)] px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--text-secondary)]">
                         {m.source === "huggingface" ? "HF" : "MS"}
-                        {hasBothMirrors && !m.installed ? " · 双源" : ""}
+                        {hasBothMirrors && !m.installed ? " · 2 orígenes" : ""}
                       </span>
                     </div>
 
@@ -597,11 +597,11 @@ export function ModelsView() {
                       <span>·</span>
                       <span>{m.diskBytes ? formatBytes(m.diskBytes) : `${m.sizeGB.toFixed(1)} GB`}</span>
                       <span>·</span>
-                      <span>默认 {m.steps} 步</span>
+                      <span>Por defecto {m.steps} pasos</span>
                       {m.supportsReferenceEditing && (
                         <>
                           <span>·</span>
-                          <span className="font-medium text-[var(--accent)]">多参考图编辑</span>
+                          <span className="font-medium text-[var(--accent)]">Edición con varias referencias</span>
                         </>
                       )}
                     </div>
@@ -611,11 +611,11 @@ export function ModelsView() {
                     <div className="space-y-1.5 rounded-xl border bg-[var(--bg-canvas)] p-3">
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="truncate pr-2 text-[var(--text-secondary)]">
-                          {dl.currentFile || "正在连接仓库…"}
+                          {dl.currentFile || "Conectando con el repositorio…"}
                         </span>
                         <span className="shrink-0 tabular-nums text-[var(--text-primary)]">
                           {dl.speedBps ? `${formatBytes(dl.speedBps)}/s` : ""}
-                          {dl.etaSeconds ? ` · 约 ${formatDuration(dl.etaSeconds)}` : ""}
+                          {dl.etaSeconds ? ` · ~${formatDuration(dl.etaSeconds)}` : ""}
                         </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-active)]">
@@ -630,7 +630,7 @@ export function ModelsView() {
                       </div>
                       <div className="flex items-center justify-between text-[10.5px] tabular-nums text-[var(--text-muted)]">
                         <span>
-                          文件 {dl.filesDone}/{dl.filesTotal || "?"}
+                          Archivos {dl.filesDone}/{dl.filesTotal || "?"}
                         </span>
                         <span>
                           {dl.bytesTotal > 0
@@ -644,7 +644,7 @@ export function ModelsView() {
                   {dl?.status === "failed" && (
                     <div className="space-y-2 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-bg)] p-3 text-[11.5px] text-[var(--danger)]">
                       <p className="break-words leading-relaxed">
-                        下载失败：{dl.error || "网络请求超时或被中断，建议配置代理后重试"}
+                        Error de descarga: {dl.error || "Tiempo de espera agotado o conexión interrumpida; configura un proxy y vuelve a intentarlo"}
                       </p>
                       <div className="flex items-center gap-2">
                         <button
@@ -655,14 +655,14 @@ export function ModelsView() {
                           }}
                           className="rounded-full border border-current px-2.5 py-0.5 text-[11px] font-medium hover:opacity-80"
                         >
-                          配置网络代理
+                          Configurar proxy
                         </button>
                         <button
                           type="button"
                           onClick={() => startDownload(m.repoId, m.source)}
                           className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-medium text-white hover:bg-[var(--accent-hover)]"
                         >
-                          重试下载
+                          Reintentar descarga
                         </button>
                       </div>
                     </div>
@@ -676,7 +676,7 @@ export function ModelsView() {
                       className="flex items-center gap-1 text-[11.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     >
                       <ExternalLink className="h-3 w-3" />
-                      <span>查看详情</span>
+                      <span>Ver detalles</span>
                     </a>
 
                     {m.installed ? (
@@ -686,16 +686,16 @@ export function ModelsView() {
                           className="flex items-center gap-1 text-[12px] font-medium"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>已就绪</span>
+                          <span>Listo</span>
                         </span>
                         <button
                           type="button"
                           onClick={() => handleCleanCache(m.repoId, m.source)}
-                          title="清理本地权重释放磁盘空间"
+                          title="Elimina los pesos locales para liberar espacio en disco"
                           className="flex h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] text-[var(--text-muted)] hover:border-[var(--danger)]/40 hover:text-[var(--danger)]"
                         >
                           <Trash2 className="h-3 w-3" />
-                          <span>清理</span>
+                          <span>Limpiar</span>
                         </button>
                       </div>
                     ) : isDownloading ? (
@@ -705,7 +705,7 @@ export function ModelsView() {
                         className="flex h-8 items-center gap-1 rounded-full border px-3 text-[11.5px] font-medium text-[var(--danger)] hover:bg-[var(--danger-bg)]"
                       >
                         <X className="h-3.5 w-3.5" />
-                        <span>取消下载</span>
+                        <span>Cancelar descarga</span>
                       </button>
                     ) : (
                       <button
@@ -714,7 +714,7 @@ export function ModelsView() {
                         className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--accent-hover)]"
                       >
                         <Download className="h-3.5 w-3.5" />
-                        <span>{dl && dl.bytesDone > 0 ? "继续下载" : "下载模型"}</span>
+                        <span>{dl && dl.bytesDone > 0 ? "Continuar descarga" : "Descargar modelo"}</span>
                       </button>
                     )}
                   </div>
@@ -733,10 +733,10 @@ export function ModelsView() {
             <div className="flex items-center justify-between">
               <div>
                 <Dialog.Title className="text-[14px] font-semibold text-[var(--text-primary)]">
-                  模型下载网络代理
+                  Proxy de red para descargas
                 </Dialog.Title>
                 <p className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
-                  支持 HTTP / HTTPS / SOCKS5 代理，保存后对所有模型与助手下载立即生效
+                  Compatible con proxies HTTP / HTTPS / SOCKS5; se aplica de inmediato a todas las descargas de modelos y asistentes
                 </p>
               </div>
               <Dialog.Close className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">
@@ -748,7 +748,7 @@ export function ModelsView() {
               {systemProxy && (
                 <div className="flex items-center justify-between gap-2 rounded-xl border bg-[var(--bg-canvas)] px-3 py-2 text-[11.5px]">
                   <span className="truncate text-[var(--text-secondary)]">
-                    检测到 macOS 系统代理：<strong className="font-mono text-[var(--text-primary)]">{systemProxy}</strong>
+                    Proxy del sistema macOS detectado:<strong className="font-mono text-[var(--text-primary)]">{systemProxy}</strong>
                   </span>
                   <button
                     type="button"
@@ -758,7 +758,7 @@ export function ModelsView() {
                     }}
                     className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent)] hover:opacity-85"
                   >
-                    一键填入
+                    Rellenar
                   </button>
                 </div>
               )}
@@ -770,7 +770,7 @@ export function ModelsView() {
                   setProxyDraft(e.target.value);
                   setProxyTestResult(null);
                 }}
-                placeholder="例如：http://127.0.0.1:7897 或 socks5://127.0.0.1:7897"
+                placeholder="Ej.: http://127.0.0.1:7897 o socks5://127.0.0.1:7897"
                 className="h-9 w-full rounded-xl border bg-[var(--bg-elevated)] px-3 text-[12.5px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
               />
               <div className="flex flex-wrap gap-1.5">
@@ -779,7 +779,7 @@ export function ModelsView() {
                   { label: "Clash (7890)", value: "http://127.0.0.1:7890" },
                   { label: "Surge (6152)", value: "http://127.0.0.1:6152" },
                   { label: "V2Ray (1087)", value: "http://127.0.0.1:1087" },
-                  { label: "直连（清空）", value: "" },
+                  { label: "Sin proxy (vaciar)", value: "" },
                 ].map((preset) => (
                   <button
                     key={preset.label}
@@ -816,18 +816,18 @@ export function ModelsView() {
                 onClick={handleTestProxy}
                 className="h-8 rounded-full border px-3.5 text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-50"
               >
-                {testingProxy ? "测试中…" : "测试连通性"}
+                {testingProxy ? "Probando…" : "Probar conexión"}
               </button>
               <div className="flex items-center gap-2">
                 <Dialog.Close className="h-8 rounded-full border px-4 text-[12px] text-[var(--text-secondary)]">
-                  取消
+                  Cancelar
                 </Dialog.Close>
                 <button
                   type="button"
                   onClick={() => handleSaveProxy(proxyDraft)}
                   className="h-8 rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-white hover:bg-[var(--accent-hover)]"
                 >
-                  保存配置
+                  Guardar configuración
                 </button>
               </div>
             </div>
@@ -843,10 +843,10 @@ export function ModelsView() {
             <div className="flex items-center justify-between">
               <div>
                 <Dialog.Title className="text-[14px] font-semibold text-[var(--text-primary)]">
-                  推理引擎与版本信息
+                  Motor de inferencia y versiones
                 </Dialog.Title>
                 <p className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
-                  {engineInfo ? `${engineInfo.platform} · Python ${engineInfo.python}` : "正在读取本地运行时版本…"}
+                  {engineInfo ? `${engineInfo.platform} · Python ${engineInfo.python}` : "Leyendo las versiones del entorno local…"}
                 </p>
               </div>
               <Dialog.Close className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">
@@ -873,9 +873,8 @@ export function ModelsView() {
             )}
 
             <p className="text-[11.5px] leading-relaxed text-[var(--text-muted)]">
-              Solis Studio 通过独立托管的 Python 虚拟环境运行推理引擎。点击「更新引擎」会自动在应用兼容约束内升级
-              MLX、Metal 与下载依赖并重启本地服务；涉及核心模型架构变更的 <code className="font-mono">mflux</code>{" "}
-              大版本会随 Solis Studio 版本验证后推送，确保稳定不崩溃。
+              Solis Studio ejecuta el motor de inferencia en un entorno virtual de Python gestionado aparte. Al pulsar «Actualizar motor» se actualizan MLX, Metal y las dependencias de descarga dentro de los límites de compatibilidad de la app y se reinicia el servicio local; las versiones mayores de <code className="font-mono">mflux</code>{" "}
+              que cambian la arquitectura de los modelos se publican tras validarlas con cada versión de Solis Studio para garantizar la estabilidad.
             </p>
 
             <div className="flex items-center justify-between gap-2 pt-1">
@@ -886,14 +885,14 @@ export function ModelsView() {
                   className="flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 >
                   <FolderOpen className="h-3.5 w-3.5" />
-                  <span>查看日志</span>
+                  <span>Ver registros</span>
                 </button>
               ) : (
                 <span />
               )}
               <div className="flex items-center gap-2">
                 <Dialog.Close className="h-8 rounded-full border px-4 text-[12px] text-[var(--text-secondary)]">
-                  关闭
+                  Cerrar
                 </Dialog.Close>
                 {isTauriDesktop() && (
                   <button
@@ -905,7 +904,7 @@ export function ModelsView() {
                         .then(() => {
                           setLaunchStatus({
                             phase: "provisioning",
-                            message: "正在更新 MLX 推理引擎并重启本地服务，请稍候…",
+                            message: "Actualizando el motor de inferencia MLX y reiniciando el servicio local; espera un momento…",
                           });
                         })
                         .catch((err) => showToast(String(err), "error"));
@@ -913,7 +912,7 @@ export function ModelsView() {
                     className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-white hover:bg-[var(--accent-hover)]"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
-                    <span>立即更新引擎</span>
+                    <span>Actualizar motor ahora</span>
                   </button>
                 )}
               </div>
@@ -929,7 +928,7 @@ export function ModelsView() {
           <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(440px,90vw)] -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-2xl border bg-[var(--bg-surface)] p-5 shadow-2xl outline-none">
             <div className="flex items-center justify-between">
               <Dialog.Title className="text-[14px] font-semibold text-[var(--text-primary)]">
-                添加自定义模型
+                Añadir modelo personalizado
               </Dialog.Title>
               <Dialog.Close className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">
                 <X className="h-4 w-4" />
@@ -937,27 +936,27 @@ export function ModelsView() {
             </div>
             <div className="space-y-3">
               <label className="block space-y-1">
-                <span className="text-[11.5px] text-[var(--text-secondary)]">仓库 ID</span>
+                <span className="text-[11.5px] text-[var(--text-secondary)]">ID del repositorio</span>
                 <input
                   type="text"
                   value={customRepo}
                   onChange={(e) => setCustomRepo(e.target.value)}
-                  placeholder="例如：mflux-community/flux2-klein-9b-mflux-q4"
+                  placeholder="Ej.: mflux-community/flux2-klein-9b-mflux-q4"
                   className="h-9 w-full rounded-xl border bg-[var(--bg-elevated)] px-3 text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11.5px] text-[var(--text-secondary)]">显示名称（可选）</span>
+                <span className="text-[11.5px] text-[var(--text-secondary)]">Nombre visible (opcional)</span>
                 <input
                   type="text"
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
-                  placeholder="留空默认使用仓库 ID"
+                  placeholder="Si lo dejas vacío se usa el ID del repositorio"
                   className="h-9 w-full rounded-xl border bg-[var(--bg-elevated)] px-3 text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11.5px] text-[var(--text-secondary)]">模型架构</span>
+                <span className="text-[11.5px] text-[var(--text-secondary)]">Arquitectura del modelo</span>
                 <select
                   value={customBackend}
                   onChange={(e) => setCustomBackend(e.target.value)}
@@ -973,14 +972,14 @@ export function ModelsView() {
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Dialog.Close className="h-8 rounded-full border px-4 text-[12px] text-[var(--text-secondary)]">
-                取消
+                Cancelar
               </Dialog.Close>
               <button
                 type="button"
                 onClick={handleAddCustom}
                 className="h-8 rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-white hover:bg-[var(--accent-hover)]"
               >
-                添加至模型库
+                Añadir a la biblioteca
               </button>
             </div>
           </Dialog.Content>

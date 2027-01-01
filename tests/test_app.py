@@ -69,7 +69,7 @@ class ApiTest(unittest.TestCase):
             files=[("images", ("one.png", io.BytesIO(b"one"), "image/png"))],
         )
         self.assertEqual(response.status_code, 400)
-        self.assertIn("超出已上传", response.json()["message"])
+        self.assertIn("supera las", response.json()["message"])
 
         response = self.client.post(
             "/api/generate",
@@ -120,7 +120,7 @@ class ApiTest(unittest.TestCase):
         payload = response.json()
         self.assertEqual(response.status_code, 202)
         self.assertEqual(payload["code"], 0)
-        self.assertEqual(payload["message"], "任务已加入队列")
+        self.assertEqual(payload["message"], "Tarea añadida a la cola")
         self.assertEqual(payload["data"]["taskId"], "task-1")
         self.assertEqual(captured["params"]["image_strength"], 0.35)
         self.assertTrue(captured["input_path"].is_file())
@@ -162,12 +162,12 @@ class ApiTest(unittest.TestCase):
         payload = response.json()
         self.assertEqual(response.status_code, 400)
         self.assertNotEqual(payload["code"], 0)
-        self.assertIn("0 到 1", payload["message"])
+        self.assertIn("entre 0 y 1", payload["message"])
 
     def test_unknown_api_uses_standard_error(self):
         response = self.client.get("/api/not-found")
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.json(), {"code": 2404, "data": None, "message": "接口不存在"})
+        self.assertEqual(response.json(), {"code": 2404, "data": None, "message": "El endpoint no existe"})
 
     def test_invalid_turbo_options_are_rejected_before_enqueue_and_upload_is_cleaned(self):
         manager = Mock()
@@ -182,7 +182,7 @@ class ApiTest(unittest.TestCase):
             files={"image": ("clipboard.png", io.BytesIO(b"clipboard bytes"), "image/png")},
         )
         self.assertEqual(response.status_code, 400)
-        self.assertIn("引导系数必须为 1.0", response.json()["message"])
+        self.assertIn("debe ser 1.0", response.json()["message"])
         manager.submit.assert_not_called()
         self.assertEqual(list((self.images_dir.parent / "uploads").iterdir()), [])
 
@@ -201,7 +201,7 @@ class ApiTest(unittest.TestCase):
             "model": "local-vlm",
             "duration": 1.2,
             "prompt": "A woman by the window.",
-            "structure": [{"label": "构图与布局", "value": "居中"}],
+            "structure": [{"label": "Composición y encuadre", "value": "居中"}],
         }
         self.app.state.vlm_service = service
         response = self.client.post(
@@ -212,7 +212,7 @@ class ApiTest(unittest.TestCase):
         payload = response.json()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(payload["data"]["prompt"], "A woman by the window.")
-        self.assertEqual(payload["data"]["structure"][0]["label"], "构图与布局")
+        self.assertEqual(payload["data"]["structure"][0]["label"], "Composición y encuadre")
         image_path = service.describe.call_args.args[0]
         self.assertEqual(service.describe.call_args.args[1], "人物")
         self.assertFalse(image_path.exists())
@@ -222,7 +222,7 @@ class ApiTest(unittest.TestCase):
     def test_describe_rejects_missing_or_unsupported_image(self):
         response = self.client.post("/api/describe", data={"focus": "人物"})
         self.assertEqual(response.status_code, 400)
-        self.assertIn("请先选择一张参考图", response.json()["message"])
+        self.assertIn("Elige primero una imagen de referencia", response.json()["message"])
         response = self.client.post(
             "/api/describe",
             files={"image": ("anim.gif", io.BytesIO(b"gif"), "image/gif")},

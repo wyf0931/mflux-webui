@@ -131,9 +131,9 @@ export function StudioView() {
       setLoraPathInput("");
       setShowLoraAdd(false);
       await refreshLoras();
-      showToast("LoRA 权重已登记", "success");
+      showToast("LoRA registrado", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "添加 LoRA 失败", "error");
+      showToast(err instanceof Error ? err.message : "No se pudo añadir el LoRA", "error");
     }
   };
 
@@ -159,11 +159,11 @@ export function StudioView() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                  模型
+                  Modelo
                 </label>
                 {selectedModel && (
                   <span className="text-[11px] tabular-nums text-[var(--text-muted)]">
-                    {selectedModel.sizeGB.toFixed(1)} GB · {selectedModel.steps} 步
+                    {selectedModel.sizeGB.toFixed(1)} GB · {selectedModel.steps} pasos
                   </span>
                 )}
               </div>
@@ -185,7 +185,7 @@ export function StudioView() {
                   onClick={() => setView("models")}
                   className="flex h-9 w-full items-center justify-center rounded-lg border border-dashed text-[12px] text-[var(--accent)] hover:bg-[var(--accent-soft)]"
                 >
-                  尚未下载模型 · 前往模型库 →
+                  Aún no has descargado ningún modelo · Ir a la biblioteca →
                 </button>
               )}
             </div>
@@ -194,14 +194,14 @@ export function StudioView() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                  提示词
+                  Prompt
                 </label>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     disabled={enhancingPrompt || !form.prompt.trim()}
                     onClick={enhanceCurrentPrompt}
-                    title="调用本地视觉语言助手将简短想法扩写为专业英文提示词"
+                    title="Usa el asistente visual local para ampliar una idea breve a un prompt profesional en inglés"
                     className="flex h-5 items-center gap-1 rounded bg-[var(--accent-soft)] px-1.5 text-[10.5px] font-medium text-[var(--accent)] transition-opacity hover:opacity-90 disabled:opacity-40"
                   >
                     {enhancingPrompt ? (
@@ -209,7 +209,7 @@ export function StudioView() {
                     ) : (
                       <Wand2 className="h-3 w-3" />
                     )}
-                    <span>AI 扩写</span>
+                    <span>Ampliar con IA</span>
                   </button>
                   <span className="text-[10.5px] text-[var(--text-muted)]">⌘↵</span>
                 </div>
@@ -224,7 +224,7 @@ export function StudioView() {
                   }
                 }}
                 rows={4}
-                placeholder="描述画面主体、光线、构图与质感…（支持拖入历史 PNG 自动还原参数）"
+                placeholder="Describe el sujeto, la luz, la composición y la textura… (puedes arrastrar un PNG del historial para restaurar los parámetros)"
                 className="w-full resize-none rounded-lg border bg-[var(--bg-elevated)] p-2.5 text-[12.5px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent)]"
               />
             </div>
@@ -233,7 +233,7 @@ export function StudioView() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                  画幅比例
+                  Proporción
                 </span>
                 <span className="text-[11px] tabular-nums text-[var(--text-secondary)]">
                   {form.width} × {form.height}
@@ -272,7 +272,7 @@ export function StudioView() {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <label className="flex items-center justify-between rounded-md border bg-[var(--bg-elevated)] px-2.5 py-1">
-                  <span className="text-[11px] text-[var(--text-muted)]">宽</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Ancho</span>
                   <input
                     type="number"
                     min={256}
@@ -284,7 +284,7 @@ export function StudioView() {
                   />
                 </label>
                 <label className="flex items-center justify-between rounded-md border bg-[var(--bg-elevated)] px-2.5 py-1">
-                  <span className="text-[11px] text-[var(--text-muted)]">高</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Alto</span>
                   <input
                     type="number"
                     min={256}
@@ -302,7 +302,7 @@ export function StudioView() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                  推理步数
+                  Pasos de inferencia
                 </span>
                 <span className="text-[12px] font-medium tabular-nums text-[var(--text-primary)]">
                   {form.steps}
@@ -327,7 +327,7 @@ export function StudioView() {
             <div className="space-y-2 rounded-xl border bg-[var(--bg-canvas)] p-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                  参考图 {referenceImages.length > 0 ? `(${referenceImages.length})` : ""}
+                  Referencias {referenceImages.length > 0 ? `(${referenceImages.length})` : ""}
                 </span>
                 <div className="flex items-center gap-1">
                   <button
@@ -336,7 +336,7 @@ export function StudioView() {
                     className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                   >
                     <ImagePlus className="h-3 w-3" />
-                    <span>选择</span>
+                    <span>Elegir</span>
                   </button>
                   {referenceImages.length > 0 && (
                     <button
@@ -344,7 +344,7 @@ export function StudioView() {
                       onClick={() => removeReferenceImage()}
                       className="flex h-6 items-center rounded-md px-1.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--danger)]"
                     >
-                      清空
+                      Vaciar
                     </button>
                   )}
                 </div>
@@ -363,7 +363,7 @@ export function StudioView() {
                           : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       }`}
                     >
-                      {mode === "img2img" ? "单图构图" : "多图编辑 (1-10)"}
+                      {mode === "img2img" ? "Imagen a imagen" : "Edición multi-imagen (1-10)"}
                     </button>
                   ))}
                 </div>
@@ -389,7 +389,7 @@ export function StudioView() {
                   className="flex w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed py-3.5 text-[11px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)]"
                 >
                   <ClipboardPaste className="h-4 w-4 opacity-70" />
-                  <span>拖入参考图、粘贴 ⌘V 或拖入作品 PNG 还原参数</span>
+                  <span>Arrastra referencias, pega con ⌘V o suelta un PNG del historial para restaurar parámetros</span>
                 </button>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
@@ -414,7 +414,7 @@ export function StudioView() {
                           }
                           className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-white hover:bg-[var(--accent)]"
                         >
-                          + 图{idx + 1}
+                          + Imagen {idx + 1}
                         </button>
                       )}
                     </div>
@@ -425,7 +425,7 @@ export function StudioView() {
               {referenceImages.length > 0 && !isRefEditing && (
                 <div className="space-y-1.5 pt-1">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-[var(--text-muted)]">原图保留强度</span>
+                    <span className="text-[var(--text-muted)]">Intensidad de la imagen original</span>
                     <span className="tabular-nums text-[var(--text-primary)]">
                       {form.imageStrength.toFixed(2)}
                     </span>
@@ -451,7 +451,7 @@ export function StudioView() {
             <div className="space-y-2 rounded-xl border bg-[var(--bg-canvas)] p-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                  LoRA 风格微调 {activeLoras.length > 0 ? `(${activeLoras.length})` : ""}
+                  Ajuste de estilo LoRA {activeLoras.length > 0 ? `(${activeLoras.length})` : ""}
                 </span>
                 <button
                   type="button"
@@ -459,7 +459,7 @@ export function StudioView() {
                   className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 >
                   <Plus className="h-3 w-3" />
-                  <span>添加</span>
+                  <span>Añadir</span>
                 </button>
               </div>
 
@@ -469,7 +469,7 @@ export function StudioView() {
                     type="text"
                     value={loraPathInput}
                     onChange={(e) => setLoraPathInput(e.target.value)}
-                    placeholder="本地 .safetensors 绝对路径…"
+                    placeholder="Ruta absoluta a un .safetensors local…"
                     className="h-7 flex-1 rounded-md border bg-[var(--bg-elevated)] px-2 text-[11.5px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                   />
                   <button
@@ -477,14 +477,14 @@ export function StudioView() {
                     onClick={handleAddLora}
                     className="h-7 rounded-md bg-[var(--accent)] px-2.5 text-[11px] font-medium text-white"
                   >
-                    保存
+                    Guardar
                   </button>
                 </div>
               )}
 
               {loras.length === 0 ? (
                 <p className="text-[11px] text-[var(--text-muted)]">
-                  暂无已登记 LoRA，可点击右上角添加本地 .safetensors 文件
+                  No hay LoRA registrados; pulsa «Añadir» arriba a la derecha para registrar un archivo .safetensors local
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -544,26 +544,26 @@ export function StudioView() {
               >
                 <span className="flex items-center gap-1.5">
                   <SlidersHorizontal className="h-3 w-3" />
-                  高级参数（种子 / 引导系数）
+                  Parámetros avanzados (semilla / guía)
                 </span>
-                <span>{showAdvanced ? "收起" : "展开"}</span>
+                <span>{showAdvanced ? "Contraer" : "Desplegar"}</span>
               </button>
 
               {showAdvanced && (
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <label className="text-[11px] text-[var(--text-muted)]">随机种子</label>
+                    <label className="text-[11px] text-[var(--text-muted)]">Semilla</label>
                     <div className="flex items-center rounded-md border bg-[var(--bg-elevated)] pr-1">
                       <input
                         type="number"
-                        placeholder="随机"
+                        placeholder="Aleatoria"
                         value={form.seed}
                         onChange={(e) => updateForm({ seed: e.target.value })}
                         className="h-7 w-full bg-transparent px-2 text-[12px] tabular-nums text-[var(--text-primary)] outline-none"
                       />
                       <button
                         type="button"
-                        title="随机生成种子"
+                        title="Generar semilla aleatoria"
                         onClick={() =>
                           updateForm({ seed: String(Math.floor(Math.random() * 1_000_000_000)) })
                         }
@@ -575,7 +575,7 @@ export function StudioView() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-[11px] text-[var(--text-muted)]">
-                      引导系数 {guidanceEditable ? "" : "(固定)"}
+                      Guía (CFG) {guidanceEditable ? "" : "(fija)"}
                     </label>
                     <input
                       type="number"
@@ -583,7 +583,7 @@ export function StudioView() {
                       min={0}
                       max={20}
                       disabled={!guidanceEditable}
-                      placeholder={selectedModel?.guidanceMode === "ignored" ? "不适用" : "1.0"}
+                      placeholder={selectedModel?.guidanceMode === "ignored" ? "No aplica" : "1.0"}
                       value={form.guidance}
                       onChange={(e) => updateForm({ guidance: e.target.value })}
                       className="h-7 w-full rounded-md border bg-[var(--bg-elevated)] px-2 text-[12px] tabular-nums text-[var(--text-primary)] outline-none disabled:opacity-50"
@@ -601,7 +601,7 @@ export function StudioView() {
                 <button
                   key={count}
                   type="button"
-                  title={`单次生成 ${count} 张`}
+                  title={`Generar ${count} a la vez`}
                   onClick={() => updateForm({ batchSize: count })}
                   className={`h-7 w-7 rounded-md text-[11.5px] font-medium tabular-nums transition-colors ${
                     form.batchSize === count
@@ -620,7 +620,7 @@ export function StudioView() {
               className="flex h-9 flex-1 items-center justify-center gap-2 rounded-full bg-[var(--accent)] text-[13px] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              <span>{submitting ? "正在入队…" : form.batchSize > 1 ? `批量生成 ${form.batchSize} 张` : "生成图像"}</span>
+              <span>{submitting ? "Encolando…" : form.batchSize > 1 ? `Generar ${form.batchSize} imágenes` : "Generar imagen"}</span>
             </button>
           </div>
         </aside>
@@ -631,7 +631,7 @@ export function StudioView() {
         {dragActive && (
           <div className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-2xl border-2 border-dashed border-[var(--accent)] bg-[var(--bg-canvas)]/80 backdrop-blur-xs">
             <p className="text-[14px] font-medium text-[var(--text-primary)]">
-              松开以解析作品参数或添加为参考图
+              Suelta para restaurar parámetros o añadir como referencia
             </p>
           </div>
         )}
@@ -653,13 +653,13 @@ export function StudioView() {
                 onClick={() => setActiveBatchId(null)}
                 className="mr-1 rounded px-2 py-0.5 text-[11px] font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
               >
-                退出四宫格
+                Salir de la cuadrícula
               </button>
             )}
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(0.25, +(z - 0.25).toFixed(2)))}
-              title="缩小"
+              title="Alejar"
               className="flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
               <ZoomOut className="h-3.5 w-3.5" />
@@ -674,7 +674,7 @@ export function StudioView() {
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))}
-              title="放大"
+              title="Acercar"
               className="flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
               <ZoomIn className="h-3.5 w-3.5" />
@@ -682,7 +682,7 @@ export function StudioView() {
             <button
               type="button"
               onClick={() => setZoom(1)}
-              title="适应画布"
+              title="Ajustar a la vista"
               className="flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
               <Maximize2 className="h-3.5 w-3.5" />
@@ -698,7 +698,7 @@ export function StudioView() {
                 }`}
               >
                 <SplitSquareHorizontal className="h-3.5 w-3.5" />
-                <span>对比</span>
+                <span>Comparar</span>
               </button>
             )}
           </div>
@@ -710,7 +710,7 @@ export function StudioView() {
                 <div className="flex items-center gap-2">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
                   <span className="text-[12px] font-medium text-[var(--text-primary)]">
-                    {runningTask.cancelling ? "正在中止…" : "MLX 推理中"}
+                    {runningTask.cancelling ? "Deteniendo…" : "Inferencia MLX en curso"}
                   </span>
                 </div>
                 <button
@@ -719,7 +719,7 @@ export function StudioView() {
                   onClick={() => cancelTask(runningTask.taskId)}
                   className="rounded-md border px-2 py-0.5 text-[11px] text-[var(--danger)] hover:bg-[var(--danger)]/10 disabled:opacity-50"
                 >
-                  取消
+                  Cancelar
                 </button>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-active)]">
@@ -733,7 +733,7 @@ export function StudioView() {
                 <span>
                   {runningTask.totalSteps
                     ? `Step ${runningTask.step ?? 0} / ${runningTask.totalSteps}`
-                    : "准备中"}
+                    : "Preparando"}
                 </span>
               </div>
             </div>
@@ -755,7 +755,7 @@ export function StudioView() {
                     className="max-h-[36vh] w-full object-contain"
                   />
                   <span className="absolute right-2 bottom-2 rounded bg-black/75 px-2 py-0.5 text-[10.5px] tabular-nums text-white opacity-0 transition-opacity group-hover:opacity-100">
-                    Seed {item.metadata?.seed ?? "—"} · 点击放大
+                    Semilla {item.metadata?.seed ?? "—"} · Clic para ampliar
                   </span>
                 </button>
               ))}
@@ -776,7 +776,7 @@ export function StudioView() {
                     className="pointer-events-none absolute inset-0 overflow-hidden"
                     style={{ clipPath: `inset(0 ${100 - compareSplit}% 0 0)` }}
                   >
-                    <img src={referenceImages[0].preview} alt="参考原图" className="h-full w-full object-cover" />
+                    <img src={referenceImages[0].preview} alt="Imagen de referencia original" className="h-full w-full object-cover" />
                   </div>
                   <div
                     className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-white shadow"
@@ -788,7 +788,7 @@ export function StudioView() {
                     max={100}
                     value={compareSplit}
                     onChange={(e) => setCompareSplit(Number(e.target.value))}
-                    aria-label="对比滑块"
+                    aria-label="Control deslizante de comparación"
                     className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
                   />
                 </div>
@@ -806,9 +806,9 @@ export function StudioView() {
                 <Sparkles className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-[14px] font-medium text-[var(--text-primary)]">画布就绪</p>
+                <p className="text-[14px] font-medium text-[var(--text-primary)]">Lienzo listo</p>
                 <p className="mt-1 text-[12px] text-[var(--text-muted)]">
-                  输入提示词按 ⌘Enter 生成，或直接拖入历史 PNG 还原全部参数
+                  Escribe un prompt y pulsa ⌘Enter para generar, o suelta un PNG del historial para restaurar todos los parámetros
                 </p>
               </div>
             </div>
@@ -824,7 +824,7 @@ export function StudioView() {
               <button
                 type="button"
                 onClick={() => toggleFavorite(activeCanvasImage.timestamp, !activeCanvasImage.favorite)}
-                title={activeCanvasImage.favorite ? "取消收藏" : "收藏"}
+                title={activeCanvasImage.favorite ? "Quitar de favoritos" : "Añadir a favoritos"}
                 className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
                   activeCanvasImage.favorite
                     ? "text-rose-500"
@@ -837,12 +837,12 @@ export function StudioView() {
                 type="button"
                 onClick={() => {
                   copyToClipboard(activeCanvasImage.prompt);
-                  showToast("已复制提示词", "success");
+                  showToast("Prompt copiado", "success");
                 }}
                 className="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <Copy className="h-3 w-3" />
-                <span>复制词</span>
+                <span>Copiar prompt</span>
               </button>
               <button
                 type="button"
@@ -850,7 +850,7 @@ export function StudioView() {
                 className="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <RotateCcw className="h-3 w-3" />
-                <span>复用参数</span>
+                <span>Reutilizar parámetros</span>
               </button>
               <button
                 type="button"
@@ -858,13 +858,13 @@ export function StudioView() {
                 className="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <ExternalLink className="h-3 w-3" />
-                <span>原图</span>
+                <span>Original</span>
               </button>
               <button
                 type="button"
                 onClick={() => setPendingDelete(activeCanvasImage)}
                 className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--danger)]/10 hover:text-[var(--danger)]"
-                title="删除作品"
+                title="Eliminar imagen"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
